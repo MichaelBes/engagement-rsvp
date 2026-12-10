@@ -43,6 +43,19 @@
   const app = document.getElementById('app');
   const params = new URLSearchParams(window.location.search);
 
+  // My Seat and Photos stay hidden until the wedding day (midnight Eastern,
+  // since the wedding is in Fort Lauderdale). Michael can still test them
+  // before then in either of two ways: by entering the preview passcode
+  // while the site is gated, or by adding
+  // ?previewTabs=<preview passcode> to the link after launch.
+  const WEDDING_DAY_TABS_START = Date.parse('2027-06-19T00:00:00-04:00');
+  function weddingDayTabsVisible(){
+    if (Date.now() >= WEDDING_DAY_TABS_START) return true;
+    if (params.get('previewTabs') === PREVIEW_PASSCODE) return true;
+    try { return sessionStorage.getItem('wedding_preview_ok') === '1'; }
+    catch (e) { return false; }
+  }
+
   // ---- API HELPERS -------------------------------------------------------
   async function apiGet(action, p){
     const url = new URL(API_URL);
@@ -173,16 +186,19 @@
   let currentFamilyTab = 'rsvp';
 
   function renderFamilyForm(family){
+    const showWeddingDayTabs = weddingDayTabsVisible();
+    if (!showWeddingDayTabs) currentFamilyTab = 'rsvp';
     render(`
       <a href="#" id="back-to-search-link" class="back-link">&larr; Not your family? Back to search</a>
       <h2 style="font-family:'Cormorant Garamond',serif; color:var(--indigo); text-align:center; font-size:22px; margin-bottom:14px;">
         The ${esc(family.familyName)}
       </h2>
+      ${showWeddingDayTabs ? `
       <div class="family-tabs">
         <button type="button" class="family-tab" data-tab="rsvp">RSVP</button>
         <button type="button" class="family-tab" data-tab="seat">My Seat</button>
         <button type="button" class="family-tab" data-tab="photos">Photos</button>
-      </div>
+      </div>` : ''}
       <div id="family-tab-content"></div>
     `);
 
@@ -207,6 +223,7 @@
   }
 
   function switchFamilyTab(family, tab){
+    if (tab !== 'rsvp' && !weddingDayTabsVisible()) tab = 'rsvp';
     currentFamilyTab = tab;
     document.querySelectorAll('.family-tab').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tab);
