@@ -180,6 +180,7 @@
 
       <div class="admin-section" id="headcount-section"></div>
       <div class="admin-section" id="families-section"></div>
+      <div class="admin-section" id="photos-section"></div>
       <div class="admin-section" id="import-section"></div>
       <div class="admin-section" id="texting-section"></div>
       <div class="admin-section" id="export-section"></div>
@@ -187,10 +188,69 @@
     `;
     renderHeadcount(stats);
     renderFamilies();
+    renderGuestPhotosAdmin();
     renderImport();
     renderTexting();
     renderExport();
     renderMoreTools();
+  }
+
+  // ---- GUEST PHOTOS -------------------------------------------------------
+  // Read-only moderation view over what guests have uploaded from the
+  // wedding site's Photos tab — hide anything inappropriate (it disappears
+  // from the public gallery immediately) with an easy undo.
+  async function renderGuestPhotosAdmin(){
+    const section = document.getElementById('photos-section');
+    section.innerHTML = `<h2>Guest Photos</h2><div class="loading" style="padding:20px 0;">Loading...</div>`;
+    let photos = [];
+    try{
+      const result = await apiGet('getAllGuestPhotosForAdmin');
+      photos = result.photos || [];
+    }catch(e){
+      section.innerHTML = `<h2>Guest Photos</h2><div style="color:#8b8778;font-size:13px;">Couldn't load photos right now.</div>`;
+      return;
+    }
+    if (!photos.length){
+      section.innerHTML = `<h2>Guest Photos</h2><div style="color:#8b8778;font-size:13px;">No uploads yet — they'll show up here as guests share them from the Photos tab.</div>`;
+      return;
+    }
+    section.innerHTML = `
+      <h2>Guest Photos (${photos.length})</h2>
+      <div style="font-size:12px;color:#8b8778;margin:-4px 0 14px;">
+        Visible to every guest unless hidden. Hiding is instant and reversible.
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;">
+        ${photos.map(p => `
+          <div style="position:relative;border-radius:8px;overflow:hidden;background:#ece6d4;${p.hidden ? 'opacity:0.4;' : ''}">
+            <a href="${esc(p.viewUrl)}" target="_blank" rel="noopener">
+              <img src="${esc(p.thumbUrl)}" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;" />
+            </a>
+            <div style="padding:6px 8px;font-size:10.5px;color:#55524a;">
+              ${esc(p.uploaderName || 'A guest')}${p.isVideo ? ' &middot; video' : ''}
+            </div>
+            <button class="admin-btn secondary" data-file-id="${esc(p.fileId)}" data-hidden="${p.hidden ? '1' : '0'}"
+              style="width:100%;margin:0;border-radius:0;font-size:11px;padding:6px;">
+              ${p.hidden ? 'Unhide' : 'Hide'}
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    section.querySelectorAll('button[data-file-id]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const fileId = btn.dataset.fileId;
+        const currentlyHidden = btn.dataset.hidden === '1';
+        btn.disabled = true; btn.textContent = '...';
+        try{
+          const result = await apiPost(currentlyHidden ? 'unhideGuestPhoto' : 'hideGuestPhoto', { fileId });
+          if (!result || result.ok !== true) throw new Error((result && result.error) || 'Photo update failed');
+          renderGuestPhotosAdmin();
+        }catch(e){
+          alert('Something went wrong — please try again.');
+          btn.disabled = false;
+        }
+      });
+    });
   }
 
   function renderHeadcount(stats){

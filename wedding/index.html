@@ -164,25 +164,26 @@
       </div>`;
   }
 
+  // The family page has three tabs sharing one personalized link: RSVP (the
+  // original flow), My Seat (table assignment + a read-only view of the
+  // floor plan built in the seating-chart admin tool), and Photos (guests
+  // can snap or upload photos/videos that build a shared gallery). Tabs are
+  // rendered into #family-tab-content so switching tabs never has to go
+  // through the global render() helper (which would wipe the tab bar itself).
+  let currentFamilyTab = 'rsvp';
+
   function renderFamilyForm(family){
-    const deadline = family.deadline
-      ? `<div class="deadline-banner">Please respond by ${esc(family.deadline)}</div>`
-      : '';
     render(`
       <a href="#" id="back-to-search-link" class="back-link">&larr; Not your family? Back to search</a>
       <h2 style="font-family:'Cormorant Garamond',serif; color:var(--indigo); text-align:center; font-size:22px; margin-bottom:14px;">
         The ${esc(family.familyName)}
       </h2>
-      ${deadline}
-      <form id="rsvp-form">
-        ${family.members.map(memberFormHTML).join('')}
-        <div class="field">
-          <label>Allergies / Notes (optional)</label>
-          <textarea id="family-notes">${esc(family.notes || '')}</textarea>
-        </div>
-        <button type="submit" class="btn">Submit RSVP</button>
-      </form>
-      ${registryHTML()}
+      <div class="family-tabs">
+        <button type="button" class="family-tab" data-tab="rsvp">RSVP</button>
+        <button type="button" class="family-tab" data-tab="seat">My Seat</button>
+        <button type="button" class="family-tab" data-tab="photos">Photos</button>
+      </div>
+      <div id="family-tab-content"></div>
     `);
 
     // The browser's own Back button can't be relied on here — since Travel/
@@ -199,7 +200,42 @@
       renderSearch();
     });
 
-    document.querySelectorAll('.choice-row').forEach(row => {
+    document.querySelectorAll('.family-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchFamilyTab(family, btn.dataset.tab));
+    });
+    switchFamilyTab(family, currentFamilyTab);
+  }
+
+  function switchFamilyTab(family, tab){
+    currentFamilyTab = tab;
+    document.querySelectorAll('.family-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    const content = document.getElementById('family-tab-content');
+    if (!content) return;
+    if (tab === 'seat') renderSeatTab(family, content);
+    else if (tab === 'photos') renderPhotosTab(family, content);
+    else renderRsvpTab(family, content);
+  }
+
+  function renderRsvpTab(family, content){
+    const deadline = family.deadline
+      ? `<div class="deadline-banner">Please respond by ${esc(family.deadline)}</div>`
+      : '';
+    content.innerHTML = `
+      ${deadline}
+      <form id="rsvp-form">
+        ${family.members.map(memberFormHTML).join('')}
+        <div class="field">
+          <label>Allergies / Notes (optional)</label>
+          <textarea id="family-notes">${esc(family.notes || '')}</textarea>
+        </div>
+        <button type="submit" class="btn">Submit RSVP</button>
+      </form>
+      ${registryHTML()}
+    `;
+
+    content.querySelectorAll('.choice-row').forEach(row => {
       row.querySelectorAll('.choice-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           row.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected-yes','selected-no'));
@@ -215,7 +251,7 @@
 
     document.getElementById('rsvp-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const blocks = document.querySelectorAll('.member-block');
+      const blocks = content.querySelectorAll('.member-block');
       const members = Array.from(blocks).map(block => {
         const ceremonyRow = block.querySelector('[data-field="ceremony"]');
         const receptionRow = block.querySelector('[data-field="reception"]');
@@ -236,6 +272,286 @@
         btn.disabled = false; btn.textContent = 'Submit RSVP';
       }
     });
+  }
+
+  // ---- MY SEAT TAB --------------------------------------------------------
+  // Reuses the exact same table/seat data model the seating-chart admin tool
+  // saves (tables: [{ id, type, name, x, y, width, height, rotation, seats:
+  // [guestId|null, ...] }]) so a layout built there just works here, read-only.
+  const SEAT_TYPE_DEFAULTS = {
+    round:      { shapeClass:'round',      w:120, h:120 },
+    rect:       { shapeClass:'rect',       w:160, h:70  },
+    sweetheart: { shapeClass:'sweetheart', w:70,  h:70  },
+    headtable:  { shapeClass:'headtable',  w:280, h:56  },
+    dancefloor: { shapeClass:'dancefloor', w:220, h:160 },
+  };
+  function miniDims(t){
+    const def = SEAT_TYPE_DEFAULTS[t.type] || SEAT_TYPE_DEFAULTS.round;
+    return { w: t.width || def.w, h: t.height || def.h, def };
+  }
+  function miniSeatPositions(type, seatCount, w, h){
+    const pts = [];
+    if (type === 'round' || type === 'sweetheart'){
+      const r = (w / 2) + 10;
+      for (let i = 0; i < seatCount; i++){
+        const angle = (2 * Math.PI * i / seatCount) - Math.PI/2;
+        pts.push({ x: w/2 + r * Math.cos(angle), y: h/2 + r * Math.sin(angle) });
+      }
+    } else {
+      const perSide = Math.ceil(seatCount / 2);
+      for (let i = 0; i < seatCount; i++){
+        const side = i < perSide ? -1 : 1;
+        const idxInSide = i < perSide ? i : i - perSide;
+        const sideCount = i < perSide ? perSide : seatCount - perSide;
+        const x = (w / (sideCount + 1)) * (idxInSide + 1);
+        const y = side === -1 ? -10 : h + 10;
+        pts.push({ x, y });
+      }
+    }
+    return pts;
+  }
+
+  function renderMiniFloorPlan(plan, tables, myTableIds, memberSeats){
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    tables.forEach(t => {
+      const { w, h } = miniDims(t);
+      minX = Math.min(minX, t.x); minY = Math.min(minY, t.y);
+      maxX = Math.max(maxX, t.x + w); maxY = Math.max(maxY, t.y + h);
+    });
+    const pad = 24;
+    const width = (maxX - minX) + pad * 2;
+    const height = (maxY - minY) + pad * 2;
+    plan.style.width = width + 'px';
+    plan.style.height = height + 'px';
+    plan.innerHTML = '';
+    tables.forEach(t => {
+      const { w, h, def } = miniDims(t);
+      const wrap = document.createElement('div');
+      wrap.className = 'mini-table' + (myTableIds.has(t.id) ? ' is-mine' : '');
+      wrap.style.left = (t.x - minX + pad) + 'px';
+      wrap.style.top = (t.y - minY + pad) + 'px';
+      wrap.style.width = w + 'px';
+      wrap.style.height = h + 'px';
+      wrap.style.transform = `rotate(${t.rotation || 0}deg)`;
+
+      const shapeDiv = document.createElement('div');
+      shapeDiv.className = 'mt-shape ' + def.shapeClass;
+      shapeDiv.textContent = t.name || '';
+      wrap.appendChild(shapeDiv);
+
+      if (t.type !== 'dancefloor' && (t.seats || []).length){
+        miniSeatPositions(t.type, t.seats.length, w, h).forEach((pos, i) => {
+          const guestId = t.seats[i];
+          const isMine = memberSeats.some(ms => ms.table && ms.table.id === t.id && ms.seatIndex === i);
+          const dot = document.createElement('div');
+          dot.className = 'mini-seat' + (guestId ? ' filled' : '') + (isMine ? ' mine' : '');
+          dot.style.left = pos.x + 'px';
+          dot.style.top = pos.y + 'px';
+          wrap.appendChild(dot);
+        });
+      }
+      plan.appendChild(wrap);
+    });
+    return { width, height };
+  }
+
+  async function renderSeatTab(family, container){
+    container.innerHTML = `<div class="loading" style="padding:40px 0;">Loading seating...</div>`;
+    let seating;
+    try { seating = await apiGet('getSeatingData'); } catch(e){ seating = { tables: [] }; }
+    const tables = seating.tables || [];
+
+    const memberSeats = family.members.map(m => {
+      for (const t of tables){
+        const idx = (t.seats || []).indexOf(m.id);
+        if (idx !== -1) return { member: m, table: t, seatIndex: idx };
+      }
+      return { member: m, table: null, seatIndex: -1 };
+    });
+    const anySeated = memberSeats.some(ms => ms.table);
+
+    if (!tables.length || !anySeated){
+      container.innerHTML = `<div class="seat-not-finalized">Seating hasn&rsquo;t been finalized yet &mdash; check back closer to the big day!</div>`;
+      return;
+    }
+
+    const myTableIds = new Set(memberSeats.filter(ms => ms.table).map(ms => ms.table.id));
+    const summaryRows = memberSeats.map(ms => `
+      <div class="seat-summary-row">
+        <div class="who">${esc(ms.member.name)}</div>
+        <div class="where ${ms.table ? '' : 'pending'}">${ms.table ? esc(ms.table.name) : 'Not seated yet'}</div>
+      </div>`).join('');
+
+    container.innerHTML = `
+      <div class="seat-summary">${summaryRows}</div>
+      <div class="floor-controls">
+        <button type="button" data-zoom="fit" class="active">Fit to screen</button>
+        <button type="button" data-zoom="actual">Actual size</button>
+      </div>
+      <div class="floor-viewport" id="floor-viewport"><div class="floor-plan-outer" id="floor-plan-outer"><div class="floor-plan" id="floor-plan"></div></div></div>
+    `;
+
+    const plan = document.getElementById('floor-plan');
+    const outer = document.getElementById('floor-plan-outer');
+    const viewport = document.getElementById('floor-viewport');
+    const { width, height } = renderMiniFloorPlan(plan, tables, myTableIds, memberSeats);
+
+    // plan is drawn at its natural (unscaled) size; a CSS transform:scale()
+    // on it doesn't shrink the space it takes up for scrolling purposes, so
+    // "outer" is sized to the scaled dimensions and plan is scaled inside it
+    // — otherwise "Fit to screen" would still leave a huge scrollable area
+    // of empty space around the visually-shrunk content.
+    function applyZoom(mode){
+      if (mode === 'actual'){
+        plan.style.transform = 'none';
+        outer.style.width = width + 'px';
+        outer.style.height = height + 'px';
+      } else {
+        const scale = Math.min(1, (viewport.clientWidth - 4) / width);
+        plan.style.transform = `scale(${scale})`;
+        outer.style.width = (width * scale) + 'px';
+        outer.style.height = (height * scale) + 'px';
+      }
+    }
+    applyZoom('fit');
+    container.querySelectorAll('.floor-controls button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        container.querySelectorAll('.floor-controls button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyZoom(btn.dataset.zoom);
+        if (btn.dataset.zoom === 'actual'){
+          const mine = plan.querySelector('.mini-table.is-mine');
+          if (mine) mine.scrollIntoView({ block:'center', inline:'center' });
+        } else {
+          viewport.scrollTo(0, 0);
+        }
+      });
+    });
+  }
+
+  // ---- PHOTOS TAB -----------------------------------------------------
+  // Images are downscaled client-side (max 1600px, JPEG ~82% quality)
+  // before upload so a phone's full-resolution photo (often 10-20MB)
+  // doesn't turn every upload into a slow, data-heavy round trip over
+  // venue wifi. Videos pass through as-is, with a size cap and a plain
+  // warning instead of a silent failure if one's too big.
+  function prepareFileForUpload(file){
+    return new Promise((resolve, reject) => {
+      const isImage = file.type.indexOf('image') === 0;
+      const isVideo = file.type.indexOf('video') === 0;
+      const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+      if (isVideo && file.size > MAX_VIDEO_BYTES){
+        reject(new Error('that video is a bit large for venue wifi — try a shorter clip (under 20MB)'));
+        return;
+      }
+      if (!isImage){
+        const reader = new FileReader();
+        reader.onload = () => resolve({ dataBase64: reader.result.split(',')[1], mimeType: file.type || 'application/octet-stream', filename: file.name || 'upload' });
+        reader.onerror = () => reject(new Error('could not read the file'));
+        reader.readAsDataURL(file);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const MAX_DIM = 1600;
+          let { width, height } = img;
+          if (width > MAX_DIM || height > MAX_DIM){
+            const scale = MAX_DIM / Math.max(width, height);
+            width = Math.round(width * scale); height = Math.round(height * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          resolve({ dataBase64: dataUrl.split(',')[1], mimeType: 'image/jpeg', filename: (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg' });
+        };
+        img.onerror = () => reject(new Error('could not read the image'));
+        img.src = reader.result;
+      };
+      reader.onerror = () => reject(new Error('could not read the file'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function openLightbox(url, isVideo){
+    if (isVideo){ window.open(url, '_blank', 'noopener'); return; } // Drive's own viewer handles playback
+    const lb = document.createElement('div');
+    lb.className = 'lightbox';
+    lb.innerHTML = `<button type="button" class="close-lb" aria-label="Close">&times;</button><img src="${esc(url)}" />`;
+    lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('close-lb')) lb.remove(); });
+    document.body.appendChild(lb);
+  }
+
+  function renderPhotosTab(family, container){
+    container.innerHTML = `
+      <div class="photo-actions">
+        <label>
+          <span class="icon">&#128247;</span>
+          <span class="label">Take a Photo</span>
+          <input type="file" accept="image/*,video/*" capture="environment" id="camera-input" />
+        </label>
+        <label>
+          <span class="icon">&#128193;</span>
+          <span class="label">Choose from your phone</span>
+          <input type="file" accept="image/*,video/*" multiple id="library-input" />
+        </label>
+      </div>
+      <div class="upload-status" id="upload-status"></div>
+      <div id="photo-gallery"><div class="loading" style="padding:30px 0;">Loading gallery...</div></div>
+    `;
+
+    async function handleFiles(fileList){
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const statusEl = document.getElementById('upload-status');
+      let uploadedCount = 0;
+      for (let i = 0; i < files.length; i++){
+        const file = files[i];
+        statusEl.textContent = files.length > 1 ? `Uploading ${i+1} of ${files.length}...` : 'Uploading...';
+        try{
+          const { dataBase64, mimeType, filename } = await prepareFileForUpload(file);
+          const result = await apiPost('uploadGuestPhoto', { familyName: family.familyName, uploaderName: family.familyName, filename, mimeType, dataBase64 });
+          if (!result || result.ok !== true) throw new Error((result && result.error) || 'please try again');
+          uploadedCount++;
+        }catch(err){
+          statusEl.textContent = `Couldn't upload "${file.name}" — ${err.message || 'please try again'}.`;
+          await new Promise(r => setTimeout(r, 2200));
+        }
+      }
+      if (uploadedCount) {
+        statusEl.textContent = 'Uploaded — thanks for sharing!';
+        setTimeout(() => { if (statusEl.textContent === 'Uploaded — thanks for sharing!') statusEl.textContent = ''; }, 3000);
+      }
+      loadGallery();
+    }
+
+    document.getElementById('camera-input').addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
+    document.getElementById('library-input').addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
+
+    async function loadGallery(){
+      const galleryEl = document.getElementById('photo-gallery');
+      if (!galleryEl) return;
+      try{
+        const result = await apiGet('getGuestPhotos');
+        const photos = (result && result.photos) || [];
+        if (!photos.length){
+          galleryEl.innerHTML = `<div class="photo-empty">No photos yet — be the first to share one!</div>`;
+          return;
+        }
+        galleryEl.innerHTML = `<div class="photo-grid">${photos.map(p => `
+          <div class="shot ${p.isVideo ? 'video' : ''}" data-view="${esc(p.viewUrl)}" data-video="${p.isVideo ? '1' : ''}">
+            <img src="${esc(p.thumbUrl)}" loading="lazy" alt="" />
+          </div>`).join('')}</div>`;
+        galleryEl.querySelectorAll('.shot').forEach(el => {
+          el.addEventListener('click', () => openLightbox(el.dataset.view, el.dataset.video === '1'));
+        });
+      }catch(e){
+        galleryEl.innerHTML = `<div class="photo-empty">Couldn&rsquo;t load the gallery right now.</div>`;
+      }
+    }
+    loadGallery();
   }
 
   function renderConfirmation(family){
