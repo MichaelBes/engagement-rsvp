@@ -181,14 +181,14 @@
         <div class="member-name">${esc(m.name)}</div>
         <div class="choice-group">
           <div class="q">Ceremony</div>
-          <div class="choice-row ${m.ceremony === true ? 'sel-yes' : (m.ceremony === false ? 'sel-no' : '')}" data-field="ceremony"><span class="choice-thumb" aria-hidden="true"></span>
+          <div class="choice-row ${m.ceremony === true ? 'sel-yes' : (m.ceremony === false ? 'sel-no' : '')}" data-field="ceremony"><span class="choice-thumb" aria-hidden="true"><span class="choice-ghosts"><span>Yes</span><span>No</span></span></span>
             <button type="button" class="choice-btn ${m.ceremony === true ? 'selected-yes' : ''}" data-val="yes">Yes</button>
             <button type="button" class="choice-btn ${m.ceremony === false ? 'selected-no' : ''}" data-val="no">No</button>
           </div>
         </div>
         <div class="choice-group">
           <div class="q">Reception</div>
-          <div class="choice-row ${m.reception === true ? 'sel-yes' : (m.reception === false ? 'sel-no' : '')}" data-field="reception"><span class="choice-thumb" aria-hidden="true"></span>
+          <div class="choice-row ${m.reception === true ? 'sel-yes' : (m.reception === false ? 'sel-no' : '')}" data-field="reception"><span class="choice-thumb" aria-hidden="true"><span class="choice-ghosts"><span>Yes</span><span>No</span></span></span>
             <button type="button" class="choice-btn ${m.reception === true ? 'selected-yes' : ''}" data-val="yes">Yes</button>
             <button type="button" class="choice-btn ${m.reception === false ? 'selected-no' : ''}" data-val="no">No</button>
           </div>

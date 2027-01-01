@@ -508,3 +508,15 @@ p, blockquote, q, .not-found, .warm-line{ hanging-punctuation:first; }
 .choice-btn:hover{ border-color:transparent; }
 .choice-btn.selected-yes, .choice-btn.selected-no{ background:transparent; border-color:transparent; color:var(--ivory); }
 @media (prefers-reduced-motion: reduce){ .choice-thumb{ transition:opacity .15s ease; } }
+
+/* Ghost labels ride inside the thumb, clipped to it — ivory text only ever
+   shows where the fill actually is (same fix as the festival category pill). */
+.choice-thumb{ overflow:hidden; }
+.choice-ghosts{ display:flex; width:200%; height:100%; transition:transform .28s cubic-bezier(.4,0,.2,1); }
+.choice-ghosts span{
+  flex:1; display:flex; align-items:center; justify-content:center;
+  font-family:'Inter',sans-serif; font-weight:600; font-size:14px; color:var(--ivory);
+}
+.choice-row.sel-no .choice-ghosts{ transform:translateX(-50%); }
+.choice-btn.selected-yes, .choice-btn.selected-no{ color:transparent; }
+@media (prefers-reduced-motion: reduce){ .choice-ghosts{ transition:none; } }
