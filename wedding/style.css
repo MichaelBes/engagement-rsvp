@@ -4,6 +4,12 @@
   --indigo: #1B2340; --indigo-2: #262F52;
   --gold: #C9A24B; --gold-soft: #E4CD97;
   --ivory: #F8F4EA; --wine: #6B1F2B; --charcoal: #2A2A28;
+  /* One shared motion + spacing + radius vocabulary (Round 56). */
+  --ease: cubic-bezier(.4,0,.2,1);        /* things moving between two places */
+  --ease-out: cubic-bezier(.22,1,.36,1);  /* things arriving */
+  --dur-1: 120ms; --dur-2: 200ms; --dur-3: 300ms;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  --r-1: 8px; --r-2: 12px; --r-3: 18px; --r-pill: 999px;
 }
 *{ box-sizing: border-box; }
 html,body{ margin:0; padding:0; background:var(--indigo); color:var(--ivory); font-family:'Inter',sans-serif; }
@@ -268,7 +274,7 @@ footer.site-footer a{ color:#b9b4a4; cursor:pointer; text-decoration:underline; 
 }
 .family-tab.active{ color:var(--wine); }
 .family-tabs{ position:relative; }
-.tab-indicator{ position:absolute; left:0; bottom:-1.5px; height:2.5px; width:0; background:var(--wine); border-radius:2px; transition:transform .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1); }
+.tab-indicator{ position:absolute; left:0; bottom:-1.5px; height:2.5px; width:0; background:var(--wine); border-radius:2px; transition:transform .3s var(--ease), width .3s var(--ease); }
 
 /* ---- My Seat tab ---- */
 .seat-summary{ margin-bottom:16px; }
@@ -500,7 +506,7 @@ p, blockquote, q, .not-found, .warm-line{ hanging-punctuation:first; }
 .choice-thumb{
   position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px);
   border-radius:9px; background:var(--wine); opacity:0; pointer-events:none;
-  transition:transform .28s cubic-bezier(.4,0,.2,1), background-color .28s ease, opacity .15s ease;
+  transition:transform .28s var(--ease), background-color .28s ease, opacity .15s ease;
 }
 .choice-row.sel-yes .choice-thumb{ opacity:1; transform:none; background:var(--wine); }
 .choice-row.sel-no .choice-thumb{ opacity:1; transform:translateX(100%); background:var(--indigo); }
@@ -512,7 +518,7 @@ p, blockquote, q, .not-found, .warm-line{ hanging-punctuation:first; }
 /* Ghost labels ride inside the thumb, clipped to it — ivory text only ever
    shows where the fill actually is (same fix as the festival category pill). */
 .choice-thumb{ overflow:hidden; }
-.choice-ghosts{ display:flex; width:200%; height:100%; transition:transform .28s cubic-bezier(.4,0,.2,1); }
+.choice-ghosts{ display:flex; width:200%; height:100%; transition:transform .28s var(--ease); }
 .choice-ghosts span{
   flex:1; display:flex; align-items:center; justify-content:center;
   font-family:'Inter',sans-serif; font-weight:600; font-size:14px; color:var(--ivory);
@@ -617,3 +623,47 @@ body.intro-locked{overflow:hidden}
 
 /* Round 55: homepage photo down to match video */
 .stage{padding-top:30px}
+
+
+/* ---- Round 56: calmer loading, retries, sticky submit, gate shake ---- */
+
+/* Loading skeleton -> real content: the new card eases in over the same spot. */
+.card.enter{ animation:content-in var(--dur-3) var(--ease-out) both; }
+@keyframes content-in{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+
+/* Gallery photos sharpen in from a soft tile as they finish loading. */
+.photo-grid .shot img{ opacity:0; filter:blur(14px); transform:scale(1.06); transition:opacity var(--dur-3) var(--ease), filter var(--dur-3) var(--ease), transform var(--dur-3) var(--ease); }
+.photo-grid .shot img.loaded{ opacity:1; filter:none; transform:none; }
+
+/* Try again / Retry */
+.retry-btn{ display:inline-flex; align-items:center; justify-content:center; min-height:44px; margin-top:var(--sp-3); padding:0 var(--sp-5); border-radius:var(--r-2); border:1.5px solid rgba(42,42,40,.16); background:transparent; color:var(--indigo); font:600 14px 'Inter',sans-serif; cursor:pointer; transition:background var(--dur-2) var(--ease), transform var(--dur-1) ease; }
+.retry-btn:hover{ background:#F2EDE0; }
+.retry-btn:active{ transform:scale(.98); }
+.error-box .retry-btn{ border-color:rgba(248,244,234,.4); color:var(--ivory); }
+.error-box .retry-btn:hover{ background:rgba(248,244,234,.08); }
+.photo-empty .retry-btn{ font-size:14px; }
+
+/* Honest upload progress: the bar is real bytes sent. */
+.upload-status{ min-height:16px; }
+.up-row{ display:flex; justify-content:space-between; gap:var(--sp-3); font-size:12px; margin-bottom:var(--sp-2); }
+.up-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
+.up-state{ font-variant-numeric:tabular-nums; flex:none; color:var(--indigo); font-weight:600; }
+.up-bar{ height:4px; border-radius:var(--r-pill); background:#ece6d4; overflow:hidden; }
+.up-bar span{ display:block; height:100%; border-radius:inherit; background:var(--wine); transform:scaleX(0); transform-origin:left; transition:transform var(--dur-2) var(--ease); }
+
+/* Submit stays in reach on a long family form. When the form is short it
+   simply sits where it would anyway. */
+.submit-bar{ position:sticky; bottom:0; z-index:5; margin:0 calc(var(--sp-6) * -1); padding:var(--sp-3) var(--sp-6) calc(var(--sp-2) + env(safe-area-inset-bottom, 0px)); background:linear-gradient(to top, var(--ivory) 72%, rgba(248,244,234,0)); }
+.submit-bar .btn{ margin-top:0; box-shadow:0 1px 2px rgba(42,42,40,.18), 0 8px 20px -8px rgba(107,31,43,.45); }
+
+/* Wrong preview passcode: a short sideways shake and a quiet line of text. */
+.gate-msg{ min-height:20px; margin:calc(var(--sp-4) * -1) 0 var(--sp-2); font-size:12px; line-height:20px; color:var(--wine); text-align:center; }
+.gate-wrap input.bad{ border-color:var(--wine); }
+.gate-wrap input.shake{ animation:shake .32s var(--ease) both; }
+@keyframes shake{ 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(-7px); } 40%{ transform:translateX(6px); } 60%{ transform:translateX(-4px); } 80%{ transform:translateX(2px); } }
+
+@media (prefers-reduced-motion: reduce){
+  .card.enter, .gate-wrap input.shake{ animation:none !important; }
+  .photo-grid .shot img{ filter:none; transform:none; transition:opacity var(--dur-2) ease; }
+  .up-bar span{ transition:none; }
+}

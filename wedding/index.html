@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Maro & George">
-<link rel="stylesheet" href="style.css?v=55">
+<link rel="stylesheet" href="style.css?v=56">
 <meta name="theme-color" id="theme-color-meta" content="#1B2340">
 
 <meta property="og:title" content="Maro & George's Wedding">
@@ -70,6 +70,29 @@
     // treating every reply as success.
     if (data && data.ok === false) throw new Error(data.error || 'Something went wrong');
     return data;
+  }
+
+  // Same request as apiPost, but sent with XMLHttpRequest so the browser can
+  // report how many bytes have really gone out. The reported fraction is the
+  // true upload progress; the last stretch (the server saving the file) shows
+  // as "Saving" rather than pretending to be part of the bar.
+  function apiPostWithProgress(action, payload, onProgress){
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', API_URL);
+      xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
+      xhr.upload.onload = () => { if (onProgress) onProgress(1, true); };
+      xhr.onerror = () => reject(new Error('the connection dropped'));
+      xhr.ontimeout = () => reject(new Error('it took too long'));
+      xhr.onload = () => {
+        let data;
+        try { data = JSON.parse(xhr.responseText); } catch (e) { return reject(new Error('unexpected reply from the server')); }
+        if (data && data.ok === false) return reject(new Error(data.error || 'Something went wrong'));
+        resolve(data);
+      };
+      xhr.send(JSON.stringify(Object.assign({ action }, payload)));
+    });
   }
 
   // ---- TOASTS ----------------------------------------------------------
@@ -139,8 +162,37 @@
   }
 
   function render(innerHTML){
-    document.getElementById('app-card').innerHTML = `<div class="card">${innerHTML}</div>`;
+    const host = document.getElementById('app-card');
+    // When real content replaces a loading skeleton, it fades in over the
+    // same spot instead of popping.
+    const wasSkeleton = !!host.querySelector('.skeleton-wrap');
+    host.innerHTML = `<div class="card${wasSkeleton ? ' enter' : ''}">${innerHTML}</div>`;
   }
+
+  // Smooth height change: measure before, apply the change, then ease the
+  // container to its new height so nothing below jumps. Skipped for
+  // reduced-motion and when nothing was on screen yet.
+  const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function animateHeight(el, mutate){
+    if (!el) { mutate(); return; }
+    const h0 = el.offsetHeight;
+    mutate();
+    if (reduceMotion() || !h0) return;
+    const h1 = el.scrollHeight;
+    if (Math.abs(h1 - h0) < 2) return;
+    el.style.height = h0 + 'px';
+    el.style.overflow = 'hidden';
+    el.getBoundingClientRect();
+    el.style.transition = 'height var(--dur-3) var(--ease)';
+    el.style.height = h1 + 'px';
+    const done = () => { el.style.height = ''; el.style.overflow = ''; el.style.transition = ''; el.removeEventListener('transitionend', onEnd); };
+    const onEnd = (e) => { if (e.target === el) done(); };
+    el.addEventListener('transitionend', onEnd);
+    setTimeout(done, 450);
+  }
+
+  // Shared "try again" button used wherever something failed to load.
+  function retryHTML(label){ return `<button type="button" class="retry-btn">${label || 'Try again'}</button>`; }
 
   function registryHTML(){
     if (!REGISTRY_LINKS.length) return '';
@@ -154,17 +206,27 @@
       <div class="card gate-wrap">
         <h1 class="names" style="font-size:28px;color:var(--indigo);">Preview</h1>
         <p style="color:#55524a; font-size:14px;">This page isn't public yet. Enter the preview passcode to continue.</p>
-        <input type="password" id="pw" placeholder="Passcode" />
+        <input type="password" id="pw" placeholder="Passcode" aria-describedby="pw-msg" />
+        <div class="gate-msg" id="pw-msg" role="alert"></div>
         <button class="btn" id="unlock-btn">Continue</button>
       </div>`;
-    document.getElementById('unlock-btn').onclick = () => {
-      if (document.getElementById('pw').value === PREVIEW_PASSCODE) {
+    const tryUnlock = () => {
+      const pw = document.getElementById('pw');
+      if (pw.value === PREVIEW_PASSCODE) {
         sessionStorage.setItem('wedding_preview_ok', '1');
         boot();
       } else {
-        alert('Incorrect passcode.');
+        // A small sideways shake and a quiet line of text, instead of a popup.
+        document.getElementById('pw-msg').textContent = 'That passcode isn\u2019t right. Please try again.';
+        pw.classList.remove('shake'); void pw.offsetWidth; pw.classList.add('shake');
+        pw.classList.add('bad');
+        pw.value = '';
+        pw.focus();
       }
     };
+    document.getElementById('unlock-btn').onclick = tryUnlock;
+    document.getElementById('pw').addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+    document.getElementById('pw').addEventListener('input', e => { e.target.classList.remove('bad'); document.getElementById('pw-msg').textContent = ''; });
   }
 
   // ---- RSVP FLOW --------------------------------------------------------
@@ -272,9 +334,13 @@
     layoutTabIndicator();
     const content = document.getElementById('family-tab-content');
     if (!content) return;
-    if (tab === 'seat') renderSeatTab(family, content);
-    else if (tab === 'photos') renderPhotosTab(family, content);
-    else renderRsvpTab(family, content);
+    const build = () => {
+      if (tab === 'seat') renderSeatTab(family, content);
+      else if (tab === 'photos') renderPhotosTab(family, content);
+      else renderRsvpTab(family, content);
+    };
+    // First paint builds straight away; later tab switches ease the height.
+    if (content.childElementCount) animateHeight(content, build); else build();
   }
 
   function renderRsvpTab(family, content){
@@ -289,7 +355,7 @@
           <label>Allergies / Notes (optional)</label>
           <textarea id="family-notes">${esc(family.notes || '')}</textarea>
         </div>
-        <button type="submit" class="btn">Submit RSVP</button>
+        <div class="submit-bar"><button type="submit" class="btn">Submit RSVP</button></div>
       </form>
       ${registryHTML()}
     `;
@@ -337,7 +403,7 @@
         await new Promise(r => setTimeout(r, 650));
         renderConfirmation(family);
       }catch(err){
-        alert('Something went wrong submitting your RSVP. Please try again.');
+        showToast('Something went wrong submitting your RSVP. Please try again.', 'error');
         btn.disabled = false;
         btn.classList.remove('is-loading','is-done');
         btn.textContent = 'Submit RSVP';
@@ -694,23 +760,36 @@
       const files = Array.from(fileList || []);
       if (!files.length) return;
       const statusEl = document.getElementById('upload-status');
-      let okCount = 0, failCount = 0;
+      let okCount = 0;
+      const failed = [];
       for (let i = 0; i < files.length; i++){
         const file = files[i];
-        if (statusEl) statusEl.textContent = files.length > 1 ? `Uploading ${i+1} of ${files.length}...` : 'Uploading...';
+        const label = files.length > 1 ? `${i+1} of ${files.length} \u00b7 ` : '';
+        statusEl.innerHTML = `<div class="up-row"><span class="up-name"></span><span class="up-state">Preparing</span></div><div class="up-bar"><span></span></div>`;
+        statusEl.querySelector('.up-name').textContent = label + file.name;
+        const stateEl = statusEl.querySelector('.up-state');
+        const barEl = statusEl.querySelector('.up-bar span');
         try{
           if (!/^(image|video)\//.test(file.type || '')) throw new Error('only photos and videos can be shared');
           const { dataBase64, mimeType, filename } = await prepareFileForUpload(file);
-          const result = await apiPost('uploadGuestPhoto', { familyName: family.familyName, uploaderName: family.familyName, filename, mimeType, dataBase64 });
+          stateEl.textContent = '0%';
+          const result = await apiPostWithProgress('uploadGuestPhoto', { familyName: family.familyName, uploaderName: family.familyName, filename, mimeType, dataBase64 }, (f, sent) => {
+            barEl.style.transform = `scaleX(${f})`;
+            stateEl.textContent = sent ? 'Saving' : Math.round(f * 100) + '%';
+          });
           if (!result || result.ok !== true) throw new Error((result && result.error) || 'upload failed');
           okCount++;
         }catch(err){
-          failCount++;
-          showToast(`Couldn't upload "${file.name}" — ${err.message || 'please try again'}.`, 'error');
+          failed.push(file);
+          showToast(`Couldn't upload "${file.name}" \u2014 ${err.message || 'please try again'}.`, 'error');
         }
       }
-      if (statusEl) statusEl.textContent = '';
-      if (okCount) showToast(okCount === 1 ? 'Uploaded — thanks for sharing!' : `${okCount} uploaded — thanks for sharing!`, 'success');
+      statusEl.textContent = '';
+      if (failed.length){
+        statusEl.innerHTML = `<span>${failed.length === 1 ? '1 file didn\u2019t upload.' : failed.length + ' files didn\u2019t upload.'}</span> ${retryHTML('Retry')}`;
+        statusEl.querySelector('.retry-btn').addEventListener('click', () => handleFiles(failed));
+      }
+      if (okCount) showToast(okCount === 1 ? 'Uploaded \u2014 thanks for sharing!' : `${okCount} uploaded \u2014 thanks for sharing!`, 'success');
       if (okCount) loadGallery();
     }
 
@@ -724,18 +803,30 @@
         const result = await apiGet('getGuestPhotos');
         const photos = (result && result.photos) || [];
         if (!photos.length){
-          galleryEl.innerHTML = `<div class="photo-empty">No photos yet — be the first to share one!</div>`;
+          animateHeight(galleryEl, () => { galleryEl.innerHTML = `<div class="photo-empty">No photos yet \u2014 be the first to share one!</div>`; });
           return;
         }
-        galleryEl.innerHTML = `<div class="photo-grid">${photos.map(p => `
+        animateHeight(galleryEl, () => {
+          galleryEl.innerHTML = `<div class="photo-grid">${photos.map(p => `
           <div class="shot ${p.isVideo ? 'video' : ''}" data-view="${esc(p.viewUrl)}" data-video="${p.isVideo ? '1' : ''}">
             <img src="${esc(p.thumbUrl)}" loading="lazy" alt="" />
           </div>`).join('')}</div>`;
+        });
         galleryEl.querySelectorAll('.shot').forEach(el => {
           el.addEventListener('click', () => openLightbox(el.dataset.view, el.dataset.video === '1', el));
+          // Blur-up: the soft placeholder tile shows first; each photo
+          // sharpens in as it finishes loading.
+          const img = el.querySelector('img');
+          const ready = () => img.classList.add('loaded');
+          if (img.complete && img.naturalWidth) ready();
+          else { img.addEventListener('load', ready); img.addEventListener('error', ready); }
         });
       }catch(e){
-        galleryEl.innerHTML = `<div class="photo-empty">Couldn&rsquo;t load the gallery right now.</div>`;
+        galleryEl.innerHTML = `<div class="photo-empty">Couldn&rsquo;t load the gallery right now.<br>${retryHTML('Try again')}</div>`;
+        galleryEl.querySelector('.retry-btn').addEventListener('click', () => {
+          galleryEl.innerHTML = `<div class="photo-grid">${Array(6).fill('<div class="shot sk"></div>').join('')}</div>`;
+          loadGallery();
+        });
       }
     }
     loadGallery();
@@ -755,15 +846,15 @@
     document.getElementById('edit-again').onclick = () => loadFamily(family.familyId);
   }
 
-  function renderSearch(notFoundName){
+  function renderSearch(notFoundName, suggestions){
     render(`
       <div class="field">
         <label>Find your family</label>
-        <input type="text" id="search-input" placeholder="Type your name" autofocus />
+        <input type="text" id="search-input" placeholder="Type your name" value="${esc(notFoundName || '')}" autofocus autocomplete="off" />
       </div>
       <div class="match-count" aria-live="polite"><span class="count-pill" id="count-pill"></span></div>
       <button class="btn" id="search-btn">Search</button>
-      ${notFoundName ? `<div class="not-found">We couldn't find "${esc(notFoundName)}" on the list — please double check the spelling, or reach out to Maro &amp; George directly.</div>` : ''}
+      ${notFoundName ? `<div class="not-found">${(suggestions && suggestions.length) ? 'We couldn&rsquo;t find that exact spelling.' : `We couldn&rsquo;t find &ldquo;${esc(notFoundName)}&rdquo; on the list. Try just your first or last name, or reach out to Maro &amp; George and they&rsquo;ll sort it out.`}</div>` : ''}
       <div id="search-matches"></div>
     `);
     const go = async () => {
@@ -773,12 +864,14 @@
       const result = await apiGet('searchFamily', { query: q });
       document.getElementById('search-btn').textContent = 'Search';
       const matches = (result && result.matches) || [];
+      const suggestions = (result && result.suggestions) || [];
       if (matches.length) {
         renderSearchMatches(matches);
       } else {
-        renderSearch(q);
+        renderSearch(q, suggestions);
       }
     };
+    if (notFoundName && suggestions && suggestions.length) renderSearchMatches(suggestions, 'Did you mean\u2026?');
     document.getElementById('search-btn').onclick = go;
     document.getElementById('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 
@@ -809,12 +902,12 @@
   // nothing here reveals RSVP answers yet, just names, so picking the
   // wrong family by mistake can't expose or let someone edit it. The
   // actual RSVP only loads after they confirm "yes, that's us".
-  function renderSearchMatches(matches){
+  function renderSearchMatches(matches, labelOverride){
     const box = document.getElementById('search-matches');
     if (!box) return;
-    box.innerHTML = `
+    animateHeight(box, () => { box.innerHTML = `
       <div class="match-list">
-        <div class="match-list-label">${matches.length > 1 ? 'A few families matched — which one is yours?' : 'Is this you?'}</div>
+        <div class="match-list-label">${labelOverride || (matches.length > 1 ? 'A few families matched — which one is yours?' : 'Is this you?')}</div>
         <div class="match-grid">
           ${matches.map((m, i) => `
             <div class="match-card" style="--i:${Math.min(i, 3)}" data-id="${esc(m.familyId)}">
@@ -828,11 +921,27 @@
         </div>
         <div class="match-none">Don't see your family? <a href="#" id="search-again-link" class="back-link" style="margin-bottom:0;">Search again</a></div>
       </div>
-    `;
+    `; });
     box.querySelectorAll('.match-confirm-btn').forEach(btn => {
       btn.addEventListener('click', () => loadFamily(btn.dataset.id));
+      // Mouse/pen users: start fetching the moment the press begins, so the
+      // answer is often back by the time the click lands. Touch is skipped
+      // on purpose (a scroll that starts on a button must not count as
+      // "opening" the family in the sheet).
+      btn.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') startFamilyPrefetch(btn.dataset.id); });
     });
     document.getElementById('search-again-link').addEventListener('click', (e) => { e.preventDefault(); renderSearch(); });
+  }
+
+  // One in-flight lookup per family, shared by the press-down prefetch and
+  // the click that follows it, so the server is only asked once.
+  const familyFetches = {};
+  function startFamilyPrefetch(id){
+    if (!familyFetches[id]) {
+      familyFetches[id] = apiGet('getFamilyById', { id });
+      familyFetches[id].catch(() => {}).then(() => setTimeout(() => { delete familyFetches[id]; }, 15000));
+    }
+    return familyFetches[id];
   }
 
   async function loadFamily(id){
@@ -858,7 +967,8 @@
         <div class="sk sk-btn"></div></div>`);
     }
     try{
-      const result = await apiGet('getFamilyById', { id });
+      const result = await startFamilyPrefetch(id);
+      delete familyFetches[id]; // a later "edit my response" always asks fresh
       if (result && result.found) {
         try { sessionStorage.setItem(cacheKey, JSON.stringify(result)); } catch(e){}
         history.replaceState(null, '', '?id=' + encodeURIComponent(result.familyId));
@@ -867,7 +977,11 @@
         renderSearch();
       }
     }catch(e){
-      if (!cached) render(`<div class="error-box">Something went wrong loading your invitation. Please try again shortly.</div>`);
+      delete familyFetches[id];
+      if (!cached) {
+        render(`<div class="error-box">Something went wrong loading your invitation.<br>${retryHTML('Try again')}</div>`);
+        document.querySelector('.retry-btn').addEventListener('click', () => loadFamily(id));
+      }
     }
   }
 
