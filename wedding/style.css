@@ -611,3 +611,6 @@ body.intro-locked{overflow:hidden}
 .stage{padding-top:12px}
 .photo-top{margin-top:0}
 .wi3-video{transform:scale(.94)}
+
+/* Round 53: full-bleed video, frame shifted up */
+.wi3-video{object-fit:cover;object-position:center 38%;transform:none}
