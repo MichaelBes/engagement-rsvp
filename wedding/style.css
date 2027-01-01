@@ -601,3 +601,8 @@ body.intro-settling .site-header{animation:introRise 1.1s ease .12s both}
 /* Round 50: whole video frame visible, homepage shifted up */
 .wi3-video{object-fit:contain}
 .photo-top{margin-top:-14px}
+
+/* Round 51: deterministic intro position every device/refresh */
+.wi-overlay{height:100dvh}
+body.intro-locked{overflow:hidden}
+.photo-top{margin-top:-26px}
