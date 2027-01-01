@@ -606,3 +606,8 @@ body.intro-settling .site-header{animation:introRise 1.1s ease .12s both}
 .wi-overlay{height:100dvh}
 body.intro-locked{overflow:hidden}
 .photo-top{margin-top:-26px}
+
+/* Round 52: photo at top, video frame clears toolbar */
+.stage{padding-top:12px}
+.photo-top{margin-top:0}
+.wi3-video{transform:scale(.94)}
