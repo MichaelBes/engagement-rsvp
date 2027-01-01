@@ -925,9 +925,12 @@
     }
     function finishIntro(){
       // Video ends on the homepage layout; crossfade into the real page.
-      overlay.style.transition = 'opacity .7s ease';
+      document.body.classList.add('intro-settling');
+      overlay.style.transition = 'opacity 1.1s ease, transform 1.1s ease, filter 1.1s ease';
+      overlay.style.transform = 'translateY(-2.5%) scale(1.015)';
+      overlay.style.filter = 'blur(3px)';
       overlay.classList.add('wi-hidden');
-      setTimeout(() => { overlay.remove(); unlockZoom(); }, 750);
+      setTimeout(() => { overlay.remove(); unlockZoom(); document.body.classList.remove('intro-settling'); }, 1150);
     }
     function openEnvelope(){
       if (opened) return;

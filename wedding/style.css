@@ -581,3 +581,9 @@ p, blockquote, q, .not-found, .warm-line{ hanging-punctuation:first; }
 
 /* Round 45: homepage photo matches v4 ending */
 .photo-top{max-width:min(88vw,380px)}
+
+/* Round 46: scroll-fold settle */
+@keyframes introRise{from{transform:translateY(14px);opacity:.35}to{transform:translateY(0);opacity:1}}
+body.intro-settling .photo-top{animation:introRise 1.1s ease both}
+body.intro-settling .site-header{animation:introRise 1.1s ease .12s both}
+@media (prefers-reduced-motion: reduce){body.intro-settling .photo-top,body.intro-settling .site-header{animation:none}}
