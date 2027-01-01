@@ -565,3 +565,6 @@ p, blockquote, q, .not-found, .warm-line{ hanging-punctuation:first; }
 /* ---- Round 39: no tap flicker ---- */
 .wi3-video{background:#1B2340}
 .wi3-hint{transition:opacity .5s ease}
+
+/* ---- Round 40: photo on top ---- */
+.photo-top{max-width:520px;margin:0 auto 28px;aspect-ratio:4/3}
