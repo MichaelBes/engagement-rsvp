@@ -78,13 +78,25 @@
     font-family:'Cormorant Garamond', serif; font-size: 30px; font-weight:600; color: var(--ivory);
     font-variant-numeric: tabular-nums;
   }
-  /* Odometer digits (Days + Hours): each digit sits in a one-line window
-     over a 0-9 strip that slides when the digit changes. */
-  .odo{ display:inline-flex; height:1.2em; line-height:1.2em; overflow:hidden; vertical-align:top; }
-  .odo-col{ display:block; height:1.2em; overflow:hidden; }
-  .odo-strip{ display:block; transition:transform 1.4s cubic-bezier(.45,.05,.2,1); }
-  .odo-strip span{ display:block; height:1.2em; text-align:center; }
-  @media (prefers-reduced-motion: reduce){ .odo-strip{ transition:none; } }
+  /* Rolling numbers (Days + Hours): only the characters that change roll,
+     each in a small clipped slot. Old character slides out (::before),
+     new one slides in, same 0.3s easing. The whole number animates its
+     width when the digit count changes so nothing beside it jumps. */
+  .roll{ display:inline-block; white-space:nowrap; vertical-align:top; }
+  .roll.sizing{ transition:width .26s ease; }
+  .roll .slot{ display:inline-block; overflow:hidden; position:relative; vertical-align:top; height:1.2em; line-height:1.2em; }
+  .roll .slot::before{
+    content:attr(data-old); position:absolute; left:0; top:0;
+    animation:roll-out .3s ease var(--d,0ms) forwards;
+  }
+  .roll .slot > span{ display:inline-block; animation:roll-in .3s ease var(--d,0ms) backwards; }
+  @keyframes roll-out{ to{ transform:translateY(-100%); } }
+  @keyframes roll-in{ from{ transform:translateY(100%); } }
+  @media (prefers-reduced-motion: reduce){
+    .roll.sizing{ transition:none; }
+    .roll .slot::before, .roll .slot > span{ animation:none; }
+    .roll .slot::before{ content:none; }
+  }
   .countdown .lbl{
     font-size: 9.5px; text-transform:uppercase; letter-spacing:0.12em; color:#b9b4a4; margin-top:4px;
   }
@@ -124,28 +136,65 @@
   // Eastern is UTC-4 in June (daylight time), so this is 2027-06-19T04:00:00Z.
   var TARGET = new Date("2027-06-19T04:00:00Z").getTime();
 
-  // Rolls only the digits that changed; rebuilds columns only if the digit
-  // count changes (e.g. 100 days -> 99 days).
-  function setOdo(el, text){
-    var cols = el.querySelectorAll('.odo-col');
-    if (cols.length !== text.length){
-      var html = '<span class="odo" aria-hidden="true">';
-      for (var i = 0; i < text.length; i++){
-        html += '<span class="odo-col"><span class="odo-strip" style="transition:none;transform:translateY(' + (-1.2 * text[i]) + 'em)">';
-        for (var d = 0; d < 10; d++) html += '<span>' + d + '</span>';
-        html += '</span></span>';
+  // Updates a number in place. The element and its characters survive every
+  // refresh; only characters whose value changed get a rolling slot. If the
+  // digit count changes, the characters are rebuilt but the width eases
+  // from the old size to the new one. textContent always equals just the
+  // current text. Honors prefers-reduced-motion.
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function buildChars(roll, text){
+    roll.textContent = '';
+    for (var j = 0; j < text.length; j++){
+      var c = document.createElement('span'); c.className = 'ch'; c.textContent = text.charAt(j); roll.appendChild(c);
+    }
+  }
+  function setRoll(el, text){
+    var roll = el.firstElementChild;
+    if (!roll || !roll.classList.contains('roll')){
+      roll = document.createElement('span');
+      roll.className = 'roll';
+      el.textContent = '';
+      el.appendChild(roll);
+    }
+    var old = roll.textContent;
+    if (old === text) return;
+    if (reduceMotion || old === ''){ buildChars(roll, text); return; }
+
+    var oldWidth = roll.getBoundingClientRect().width;
+    if (old.length === text.length){
+      var kids = roll.children, n = 0;
+      for (var i = 0; i < kids.length; i++){
+        var ch = kids[i], nc = text.charAt(i);
+        if (ch.textContent === nc) continue;
+        var slot = document.createElement('span');
+        slot.className = 'slot';
+        slot.setAttribute('data-old', ch.textContent);
+        slot.style.setProperty('--d', (n++ * 22) + 'ms');
+        var inner = document.createElement('span');
+        inner.textContent = nc;
+        slot.appendChild(inner);
+        roll.replaceChild(slot, ch);
+        (function(slotEl, c){
+          setTimeout(function(){
+            if (slotEl.parentNode === roll){
+              var plain = document.createElement('span');
+              plain.className = 'ch'; plain.textContent = c;
+              roll.replaceChild(plain, slotEl);
+            }
+          }, 300 + n * 22 + 60);
+        })(slot, nc);
       }
-      el.innerHTML = html + '</span>';
-      el.setAttribute('aria-label', text);
-      el.getBoundingClientRect(); // let the first position settle without animating
-      var strips = el.querySelectorAll('.odo-strip');
-      for (var j = 0; j < strips.length; j++) strips[j].style.transition = '';
       return;
     }
-    el.setAttribute('aria-label', text);
-    for (var k = 0; k < cols.length; k++){
-      cols[k].firstChild.style.transform = 'translateY(' + (-1.2 * text[k]) + 'em)';
-    }
+    // Different digit count: rebuild the characters, ease the width.
+    buildChars(roll, text);
+    roll.style.width = 'auto';
+    var newWidth = roll.getBoundingClientRect().width;
+    roll.style.width = oldWidth + 'px';
+    roll.getBoundingClientRect();
+    roll.classList.add('sizing');
+    roll.style.width = newWidth + 'px';
+    setTimeout(function(){ roll.style.width = ''; roll.classList.remove('sizing'); }, 300);
   }
 
   function tick(){
@@ -155,8 +204,8 @@
     var hours = Math.floor((diff % 86400000) / 3600000);
     var mins = Math.floor((diff % 3600000) / 60000);
     var secs = Math.floor((diff % 60000) / 1000);
-    setOdo(document.getElementById('cd-days'), String(days));
-    setOdo(document.getElementById('cd-hours'), String(hours).padStart(2,'0'));
+    setRoll(document.getElementById('cd-days'), String(days));
+    setRoll(document.getElementById('cd-hours'), String(hours).padStart(2,'0'));
     document.getElementById('cd-mins').textContent = String(mins).padStart(2,'0');
     document.getElementById('cd-secs').textContent = String(secs).padStart(2,'0');
   }
