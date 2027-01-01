@@ -43,19 +43,6 @@
   const app = document.getElementById('app');
   const params = new URLSearchParams(window.location.search);
 
-  // My Seat and Photos stay hidden until the wedding day (midnight Eastern,
-  // since the wedding is in Fort Lauderdale). Michael can still test them
-  // before then in either of two ways: by entering the preview passcode
-  // while the site is gated, or by adding
-  // ?previewTabs=<preview passcode> to the link after launch.
-  const WEDDING_DAY_TABS_START = Date.parse('2027-06-19T00:00:00-04:00');
-  function weddingDayTabsVisible(){
-    if (Date.now() >= WEDDING_DAY_TABS_START) return true;
-    if (params.get('previewTabs') === PREVIEW_PASSCODE) return true;
-    try { return sessionStorage.getItem('wedding_preview_ok') === '1'; }
-    catch (e) { return false; }
-  }
-
   // ---- API HELPERS -------------------------------------------------------
   async function apiGet(action, p){
     const url = new URL(API_URL);
@@ -70,7 +57,36 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(Object.assign({ action }, payload))
     });
-    return res.json();
+    const data = await res.json();
+    // Surface server-side refusals (e.g. file too large) instead of
+    // treating every reply as success.
+    if (data && data.ok === false) throw new Error(data.error || 'Something went wrong');
+    return data;
+  }
+
+  // ---- TOASTS ----------------------------------------------------------
+  // Small stacked cards that slide in and dismiss themselves. Errors stay
+  // up longer than successes. Wording is passed in as-is, so no error
+  // detail is lost by showing it this way.
+  function showToast(message, type){
+    type = type === 'error' ? 'error' : 'success';
+    let stack = document.getElementById('toast-stack');
+    if (!stack){
+      stack = document.createElement('div');
+      stack.id = 'toast-stack';
+      stack.setAttribute('aria-live', 'polite');
+      document.body.appendChild(stack);
+    }
+    while (stack.children.length >= 3) stack.removeChild(stack.firstChild);
+    const t = document.createElement('div');
+    t.className = 'toast toast-' + type;
+    t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    t.textContent = message;
+    stack.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('show'));
+    const dismiss = () => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); };
+    t.addEventListener('click', dismiss);
+    setTimeout(dismiss, type === 'error' ? 7000 : 3500);
   }
 
   function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -140,8 +156,8 @@
   function renderGate(){
     app.innerHTML = `
       <div class="card gate-wrap">
-        <h1 class="names" style="font-size:26px;color:var(--indigo);">Preview</h1>
-        <p style="color:#55524a; font-size:13.5px;">This page isn't public yet. Enter the preview passcode to continue.</p>
+        <h1 class="names" style="font-size:28px;color:var(--indigo);">Preview</h1>
+        <p style="color:#55524a; font-size:14px;">This page isn't public yet. Enter the preview passcode to continue.</p>
         <input type="password" id="pw" placeholder="Passcode" />
         <button class="btn" id="unlock-btn">Continue</button>
       </div>`;
@@ -185,16 +201,25 @@
   // through the global render() helper (which would wipe the tab bar itself).
   let currentFamilyTab = 'rsvp';
 
+  // My Seat + Photos stay hidden from guests until midnight Eastern on the
+  // wedding day (June 19, 2027 00:00 EDT = 04:00 UTC). Michael can preview
+  // them early: while the site is gated, the preview-passcode session is
+  // enough; after launch, add ?previewTabs=<preview passcode> to the link.
+  const TABS_UNLOCK_AT = Date.parse('2027-06-19T04:00:00Z');
+  function tabsUnlocked(){
+    if (Date.now() >= TABS_UNLOCK_AT) return true;
+    if (UNDER_CONSTRUCTION && sessionStorage.getItem('wedding_preview_ok') === '1') return true;
+    return params.get('previewTabs') === PREVIEW_PASSCODE;
+  }
+
   function renderFamilyForm(family){
-    const showWeddingDayTabs = weddingDayTabsVisible();
-    if (!showWeddingDayTabs) currentFamilyTab = 'rsvp';
     render(`
       <a href="#" id="back-to-search-link" class="back-link">&larr; Not your family? Back to search</a>
-      <h2 style="font-family:'Cormorant Garamond',serif; color:var(--indigo); text-align:center; font-size:22px; margin-bottom:14px;">
+      <h2 style="font-family:'Cormorant Garamond',serif; color:var(--indigo); text-align:center; font-size:24px; margin-bottom:16px;">
         The ${esc(family.familyName)}
       </h2>
-      ${showWeddingDayTabs ? `
-      <div class="family-tabs">
+      ${tabsUnlocked() ? `<div class="family-tabs">
+        <span class="tab-indicator"></span>
         <button type="button" class="family-tab" data-tab="rsvp">RSVP</button>
         <button type="button" class="family-tab" data-tab="seat">My Seat</button>
         <button type="button" class="family-tab" data-tab="photos">Photos</button>
@@ -223,11 +248,17 @@
   }
 
   function switchFamilyTab(family, tab){
-    if (tab !== 'rsvp' && !weddingDayTabsVisible()) tab = 'rsvp';
+    if (!tabsUnlocked()) tab = 'rsvp';
     currentFamilyTab = tab;
     document.querySelectorAll('.family-tab').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tab);
     });
+    const activeBtn = document.querySelector('.family-tab.active');
+    const ind = document.querySelector('.tab-indicator');
+    if (activeBtn && ind){
+      ind.style.width = activeBtn.offsetWidth + 'px';
+      ind.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
+    }
     const content = document.getElementById('family-tab-content');
     if (!content) return;
     if (tab === 'seat') renderSeatTab(family, content);
@@ -280,13 +311,23 @@
       });
       const notes = document.getElementById('family-notes').value;
       const btn = e.target.querySelector('button[type="submit"]');
-      btn.disabled = true; btn.textContent = 'Saving...';
+      btn.disabled = true;
+      btn.classList.add('is-loading');
+      btn.innerHTML = '<span class="btn-spinner"></span><span>Saving</span>';
       try{
         await apiPost('submitFamilyRsvp', { familyId: family.familyId, members, notes });
+        // Button turns into a check for a beat before the card changes,
+        // so "it worked" is felt before it's read.
+        btn.classList.remove('is-loading');
+        btn.classList.add('is-done');
+        btn.innerHTML = '<svg class="btn-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        await new Promise(r => setTimeout(r, 650));
         renderConfirmation(family);
       }catch(err){
         alert('Something went wrong submitting your RSVP. Please try again.');
-        btn.disabled = false; btn.textContent = 'Submit RSVP';
+        btn.disabled = false;
+        btn.classList.remove('is-loading','is-done');
+        btn.textContent = 'Submit RSVP';
       }
     });
   }
@@ -373,7 +414,7 @@
   }
 
   async function renderSeatTab(family, container){
-    container.innerHTML = `<div class="loading" style="padding:40px 0;">Loading seating...</div>`;
+    container.innerHTML = `<div class="skeleton-wrap"><div class="sk sk-row"></div><div class="sk sk-row"></div><div class="sk sk-floor"></div></div>`;
     let seating;
     try { seating = await apiGet('getSeatingData'); } catch(e){ seating = { tables: [] }; }
     const tables = seating.tables || [];
@@ -492,13 +533,101 @@
     });
   }
 
-  function openLightbox(url, isVideo){
-    if (isVideo){ window.open(url, '_blank', 'noopener'); return; } // Drive's own viewer handles playback
+  // Photo grows out of the tapped thumbnail (FLIP): the full-size image is
+  // laid out at its final spot, then visually shrunk/cropped to sit exactly
+  // over the thumbnail and released, so it appears to expand from it.
+  // Closing runs the same move in reverse. With "reduce motion" on, it's a
+  // plain fade. Videos still open in Drive's own viewer.
+  function openLightbox(url, isVideo, thumbEl){
+    if (isVideo){ window.open(url, '_blank', 'noopener'); return; }
+    const thumbImg = thumbEl && thumbEl.querySelector('img');
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const canFlip = !reduce && thumbImg && thumbImg.naturalWidth > 0;
+
     const lb = document.createElement('div');
     lb.className = 'lightbox';
-    lb.innerHTML = `<button type="button" class="close-lb" aria-label="Close">&times;</button><img src="${esc(url)}" />`;
-    lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('close-lb')) lb.remove(); });
+    lb.innerHTML = `<div class="lb-backdrop"></div><button type="button" class="close-lb" aria-label="Close">&times;</button><img class="lb-img" alt="" />`;
+    const img = lb.querySelector('.lb-img');
+    const backdrop = lb.querySelector('.lb-backdrop');
+    img.src = canFlip ? thumbImg.currentSrc || thumbImg.src : url;
     document.body.appendChild(lb);
+    document.body.classList.add('lb-open');
+
+    // Final resting rectangle: fit inside the screen with room for the close button.
+    function targetRect(){
+      const nw = img.naturalWidth || thumbImg.naturalWidth || 1, nh = img.naturalHeight || thumbImg.naturalHeight || 1;
+      const availW = window.innerWidth - 32, availH = window.innerHeight - 96;
+      const k = Math.min(availW / nw, availH / nh);
+      const w = nw * k, h = nh * k;
+      return { left: (window.innerWidth - w) / 2, top: (window.innerHeight - h) / 2, width: w, height: h };
+    }
+    function place(r){
+      img.style.left = r.left + 'px'; img.style.top = r.top + 'px';
+      img.style.width = r.width + 'px'; img.style.height = r.height + 'px';
+    }
+    // Transform + crop that make the final image look exactly like the thumbnail.
+    function collapsedState(){
+      const R = targetRect(), T = thumbImg.getBoundingClientRect();
+      const k = Math.max(T.width / R.width, T.height / R.height);
+      const dx = (T.left + T.width / 2) - (R.left + R.width / 2);
+      const dy = (T.top + T.height / 2) - (R.top + R.height / 2);
+      const cropX = Math.max(0, (R.width - T.width / k) / 2), cropY = Math.max(0, (R.height - T.height / k) / 2);
+      return { transform: `translate(${dx}px, ${dy}px) scale(${k})`, clip: `inset(${cropY}px ${cropX}px ${cropY}px ${cropX}px round ${8 / k}px)` };
+    }
+
+    let closing = false;
+    function finish(){
+      lb.remove();
+      document.body.classList.remove('lb-open');
+      document.removeEventListener('keydown', onKey);
+      if (thumbEl) thumbEl.style.visibility = '';
+    }
+    function close(){
+      if (closing) return;
+      closing = true;
+      if (canFlip){
+        const stillThere = thumbEl.isConnected;
+        const T = thumbImg.getBoundingClientRect();
+        const onScreen = stillThere && T.bottom > 0 && T.top < window.innerHeight;
+        if (onScreen){
+          const c = collapsedState();
+          img.style.transform = c.transform; img.style.clipPath = c.clip;
+        } else {
+          img.style.opacity = '0';
+        }
+      } else {
+        img.style.opacity = '0';
+      }
+      backdrop.style.opacity = '0';
+      lb.querySelector('.close-lb').style.opacity = '0';
+      setTimeout(finish, reduce ? 220 : 400);
+    }
+    function onKey(e){ if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', onKey);
+    lb.addEventListener('click', close);
+
+    function begin(){
+      place(targetRect());
+      if (canFlip){
+        const c = collapsedState();
+        img.style.transition = 'none';
+        img.style.transform = c.transform; img.style.clipPath = c.clip;
+        thumbEl.style.visibility = 'hidden';
+        img.getBoundingClientRect(); // commit the starting state
+        img.style.transition = '';
+        requestAnimationFrame(() => {
+          lb.classList.add('show');
+          img.style.transform = 'none'; img.style.clipPath = 'inset(0px round 8px)';
+        });
+        // Quietly swap in the larger version once it has loaded.
+        const full = new Image();
+        full.onload = () => { if (!closing) img.src = url; };
+        full.src = url;
+      } else {
+        lb.classList.add('show');
+      }
+    }
+    if (img.complete && img.naturalWidth) begin(); else img.onload = begin;
   }
 
   function renderPhotosTab(family, container){
@@ -516,32 +645,31 @@
         </label>
       </div>
       <div class="upload-status" id="upload-status"></div>
-      <div id="photo-gallery"><div class="loading" style="padding:30px 0;">Loading gallery...</div></div>
+      <div id="photo-gallery"><div class="photo-grid">${Array(6).fill('<div class="shot sk"></div>').join('')}</div></div>
     `;
 
     async function handleFiles(fileList){
       const files = Array.from(fileList || []);
       if (!files.length) return;
       const statusEl = document.getElementById('upload-status');
-      let uploadedCount = 0;
+      let okCount = 0, failCount = 0;
       for (let i = 0; i < files.length; i++){
         const file = files[i];
-        statusEl.textContent = files.length > 1 ? `Uploading ${i+1} of ${files.length}...` : 'Uploading...';
+        if (statusEl) statusEl.textContent = files.length > 1 ? `Uploading ${i+1} of ${files.length}...` : 'Uploading...';
         try{
+          if (!/^(image|video)\//.test(file.type || '')) throw new Error('only photos and videos can be shared');
           const { dataBase64, mimeType, filename } = await prepareFileForUpload(file);
           const result = await apiPost('uploadGuestPhoto', { familyName: family.familyName, uploaderName: family.familyName, filename, mimeType, dataBase64 });
-          if (!result || result.ok !== true) throw new Error((result && result.error) || 'please try again');
-          uploadedCount++;
+          if (!result || result.ok !== true) throw new Error((result && result.error) || 'upload failed');
+          okCount++;
         }catch(err){
-          statusEl.textContent = `Couldn't upload "${file.name}" — ${err.message || 'please try again'}.`;
-          await new Promise(r => setTimeout(r, 2200));
+          failCount++;
+          showToast(`Couldn't upload "${file.name}" — ${err.message || 'please try again'}.`, 'error');
         }
       }
-      if (uploadedCount) {
-        statusEl.textContent = 'Uploaded — thanks for sharing!';
-        setTimeout(() => { if (statusEl.textContent === 'Uploaded — thanks for sharing!') statusEl.textContent = ''; }, 3000);
-      }
-      loadGallery();
+      if (statusEl) statusEl.textContent = '';
+      if (okCount) showToast(okCount === 1 ? 'Uploaded — thanks for sharing!' : `${okCount} uploaded — thanks for sharing!`, 'success');
+      if (okCount) loadGallery();
     }
 
     document.getElementById('camera-input').addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
@@ -562,7 +690,7 @@
             <img src="${esc(p.thumbUrl)}" loading="lazy" alt="" />
           </div>`).join('')}</div>`;
         galleryEl.querySelectorAll('.shot').forEach(el => {
-          el.addEventListener('click', () => openLightbox(el.dataset.view, el.dataset.video === '1'));
+          el.addEventListener('click', () => openLightbox(el.dataset.view, el.dataset.video === '1', el));
         });
       }catch(e){
         galleryEl.innerHTML = `<div class="photo-empty">Couldn&rsquo;t load the gallery right now.</div>`;
@@ -574,7 +702,7 @@
   function renderConfirmation(family){
     render(`
       <div class="confirmation">
-        <div class="check">&#10003;</div>
+        <svg class="check-draw" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27l8 8 14-16"/></svg>
         <h2>Thank you!</h2>
         <p>Your RSVP for the ${esc(family.familyName)} has been recorded.</p>
         <button class="btn secondary" id="edit-again">Edit my response</button>
@@ -622,8 +750,8 @@
       <div class="match-list">
         <div class="match-list-label">${matches.length > 1 ? 'A few families matched — which one is yours?' : 'Is this you?'}</div>
         <div class="match-grid">
-          ${matches.map(m => `
-            <div class="match-card" data-id="${esc(m.familyId)}">
+          ${matches.map((m, i) => `
+            <div class="match-card" style="--i:${i}" data-id="${esc(m.familyId)}">
               <div class="match-name">The ${esc(m.familyName)}</div>
               <div class="match-members">
                 ${m.memberNames.map(n => `<div class="match-member-name">${esc(n)}</div>`).join('')}
@@ -657,7 +785,11 @@
     if (cached && cached.found) {
       renderFamilyForm(cached);
     } else {
-      render(`<div class="loading">Loading your invitation...</div>`);
+      render(`<div class="skeleton-wrap" aria-label="Loading your invitation">
+        <div class="sk sk-link"></div><div class="sk sk-title"></div>
+        <div class="sk sk-tabs"></div>
+        <div class="sk sk-block"></div><div class="sk sk-block"></div>
+        <div class="sk sk-btn"></div></div>`);
     }
     try{
       const result = await apiGet('getFamilyById', { id });
@@ -744,6 +876,10 @@
   function boot(){
     buildShell();
     playIntro();
+    // Wake the Apps Script up while the intro plays (an empty search
+    // returns instantly without reading any sheet) so the first real
+    // request doesn't pay the cold-start delay.
+    try { apiGet('searchFamily', { query: '' }).catch(() => {}); } catch(e){}
     const id = params.get('id');
     if (id) {
       loadFamily(id);

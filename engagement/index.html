@@ -47,7 +47,7 @@
     flex-direction:column;
     align-items:center;
     justify-content:flex-start;
-    padding: 48px 20px 80px;
+    padding: 48px 24px 80px;
     position:relative;
     overflow-x:hidden;
   }
@@ -98,7 +98,7 @@
     .card, .arch-wrap svg .flicker { animation: none !important; }
   }
 
-  .card-inner{ padding: 8px 38px 0; }
+  .card-inner{ padding: 8px 40px 0; }
 
   .eyebrow{
     text-align:center;
@@ -107,13 +107,13 @@
     font-size: 11px;
     color: var(--wine);
     font-weight: 600;
-    margin: 26px 0 6px;
+    margin: 24px 0 8px;
   }
 
   h1.names{
     font-family: 'Cormorant Garamond', serif;
     font-weight: 600;
-    font-size: 42px;
+    font-size: 40px;
     text-align:center;
     margin: 0 0 4px;
     line-height: 1.05;
@@ -124,23 +124,23 @@
     color: var(--wine);
     font-style: italic;
     font-weight: 500;
-    padding: 0 6px;
+    padding: 0 8px;
   }
 
   .subline{
     text-align:center;
     font-family: 'Cormorant Garamond', serif;
     font-style: italic;
-    font-size: 19px;
+    font-size: 20px;
     color: #55524a;
-    margin: 0 0 22px;
+    margin: 0 0 24px;
   }
 
   .divider{
     display:flex;
     align-items:center;
-    gap:10px;
-    margin: 22px 0;
+    gap:12px;
+    margin: 24px 0;
   }
   .divider .line{ flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--gold-soft), transparent); }
   .divider .mark{ color: var(--gold); font-size: 14px; }
@@ -148,13 +148,13 @@
   .details{
     display:flex;
     flex-direction: column;
-    gap: 14px;
-    margin-bottom: 26px;
+    gap: 16px;
+    margin-bottom: 24px;
   }
 
   .detail-row{
     display:flex;
-    gap:14px;
+    gap:16px;
     align-items:flex-start;
   }
 
@@ -168,7 +168,7 @@
   }
 
   .detail-text .label{
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.14em;
     color: #8b8778;
@@ -182,10 +182,10 @@
   }
 
   .greeting{
-    font-size: 15px;
+    font-size: 16px;
     line-height:1.6;
     color: #43413a;
-    margin-bottom: 22px;
+    margin-bottom: 24px;
   }
   .greeting .guest-name{
     color: var(--wine);
@@ -193,11 +193,11 @@
   }
 
   /* RSVP block */
-  .rsvp-block{ margin-top: 6px; }
+  .rsvp-block{ margin-top: 8px; }
 
   .rsvp-question{
     font-family: 'Cormorant Garamond', serif;
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 600;
     color: var(--indigo);
     text-align:center;
@@ -207,18 +207,18 @@
   .choice-row{
     display:flex;
     gap:12px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
 
   .choice-btn{
     flex:1;
-    padding: 14px 10px;
+    padding: 16px 12px;
     border-radius: 10px;
     border: 1.5px solid #ddd6c4;
     background: #fff;
     font-family: 'Inter', sans-serif;
     font-weight: 600;
-    font-size: 15px;
+    font-size: 16px;
     color: var(--charcoal);
     cursor:pointer;
     transition: all 160ms ease;
@@ -233,7 +233,7 @@
   .party-col{ flex:1; }
   .party-col label{
     display:block; font-size: 11px; text-transform:uppercase; letter-spacing:0.12em;
-    color: #8b8778; font-weight:600; margin-bottom: 6px;
+    color: #8b8778; font-weight:600; margin-bottom: 8px;
   }
 
   .field{
@@ -246,15 +246,15 @@
     letter-spacing: 0.12em;
     color: #8b8778;
     font-weight:600;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
   }
   .field input, .field textarea{
     width:100%;
-    padding: 12px 14px;
+    padding: 12px 16px;
     border-radius: 8px;
     border: 1.5px solid #ddd6c4;
     font-family: 'Inter', sans-serif;
-    font-size: 15px;
+    font-size: 16px;
     background: #fff;
     color: var(--charcoal);
   }
@@ -265,7 +265,7 @@
   }
 
   .party-size{ display:flex; align-items:center; gap:12px; }
-  .stepper{ display:flex; align-items:center; gap:10px; }
+  .stepper{ display:flex; align-items:center; gap:12px; }
   .stepper button{
     width:32px; height:32px; border-radius:50%;
     border:1.5px solid #ddd6c4; background:#fff; color:var(--indigo);
@@ -276,17 +276,17 @@
 
   .submit-btn{
     width:100%;
-    padding: 15px;
+    padding: 16px;
     border-radius: 10px;
     border: none;
     background: var(--wine);
     color: var(--ivory);
     font-family: 'Inter', sans-serif;
     font-weight: 600;
-    font-size: 15px;
+    font-size: 16px;
     letter-spacing: 0.02em;
     cursor:pointer;
-    margin-top: 6px;
+    margin-top: 8px;
     transition: filter 150ms ease;
   }
   .submit-btn:hover{ filter: brightness(1.08); }
@@ -294,20 +294,20 @@
   .submit-btn:focus-visible{ outline: 2px solid var(--gold); outline-offset:2px; }
 
   .hint{
-    font-size: 12.5px;
+    font-size: 12px;
     color: #8b8778;
     text-align:center;
-    margin-top: 10px;
+    margin-top: 12px;
     line-height:1.5;
   }
 
   .status-banner{
     text-align:center;
-    padding: 8px 14px;
+    padding: 8px 16px;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
   .status-banner.yes{ background:#EFE6E8; color: var(--wine); }
   .status-banner.no{ background:#E7E9F0; color: var(--indigo); }
@@ -316,8 +316,8 @@
   .edit-link{
     display:block;
     text-align:center;
-    margin-top: 14px;
-    font-size: 13px;
+    margin-top: 16px;
+    font-size: 14px;
     color: var(--wine);
     text-decoration: underline;
     cursor:pointer;
@@ -326,27 +326,46 @@
 
   .confirmation{
     text-align:center;
-    padding: 10px 0 4px;
+    padding: 12px 0 4px;
   }
   .confirmation .glyph{
-    font-size: 34px;
+    font-size: 32px;
     color: var(--gold);
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
   .confirmation h2{
     font-family:'Cormorant Garamond', serif;
-    font-size: 26px;
+    font-size: 28px;
     color: var(--indigo);
     margin: 0 0 8px;
   }
-  .confirmation p{ color:#55524a; font-size:14.5px; line-height:1.6; margin: 0 0 18px;}
+  .confirmation p{ color:#55524a; font-size:14px; line-height:1.6; margin: 0 0 16px;}
+
+
+  /* Round 28 polish */
+  .sk{ background:linear-gradient(90deg,#ece6d4 25%,#f6f1e2 50%,#ece6d4 75%); background-size:200% 100%; animation:sk-shimmer 1.3s linear infinite; border-radius:10px; }
+  .sk-wrap{ padding:12px 0 24px; }
+  @keyframes sk-shimmer{ to{ background-position:-200% 0; } }
+  .submit-btn{ display:flex; align-items:center; justify-content:center; gap:12px; }
+  .btn-spinner{ width:16px; height:16px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:btn-spin .7s linear infinite; }
+  @keyframes btn-spin{ to{ transform:rotate(360deg); } }
+  .submit-btn.is-loading:disabled, .submit-btn.is-done:disabled{ opacity:1; }
+  .submit-btn.is-done{ background:#2f6b47 !important; }
+  .btn-check, .mini-check{ fill:none; stroke:#fff; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:26; stroke-dashoffset:26; animation:draw .4s ease forwards; }
+  .btn-check{ width:22px; height:22px; }
+  .mini-check{ width:16px; height:16px; vertical-align:-3px; stroke:currentColor; }
+  @keyframes draw{ to{ stroke-dashoffset:0; } }
+  @media (prefers-reduced-motion: reduce){
+    .sk, .btn-spinner, .btn-check, .mini-check{ animation:none !important; }
+    .btn-check, .mini-check{ stroke-dashoffset:0; }
+  }
 
   .loading, .error-box{
     text-align:center;
-    padding: 60px 20px;
+    padding: 64px 24px;
     color: var(--ivory);
     font-family: 'Cormorant Garamond', serif;
-    font-size: 19px;
+    font-size: 20px;
   }
 
   /* ADMIN */
@@ -597,11 +616,11 @@
           <div class="detail-icon">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 21C12 21 19 14.5 19 9.5C19 5.9 15.9 3 12 3C8.1 3 5 5.9 5 9.5C5 14.5 12 21 12 21Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9.5" r="2.3" stroke="currentColor" stroke-width="1.6"/></svg>
           </div>
-          <div class="detail-text"><div class="label">Venue</div><div class="value">${esc(EVENT.venue)}${EVENT.address ? '<br><span style="font-weight:400;font-size:13.5px;color:#6b6858;">' + esc(EVENT.address) + '</span>' : ''}</div></div>
+          <div class="detail-text"><div class="label">Venue</div><div class="value">${esc(EVENT.venue)}${EVENT.address ? '<br><span style="font-weight:400;font-size:14px;color:#6b6858;">' + esc(EVENT.address) + '</span>' : ''}</div></div>
         </div>
       </div>
-      ${EVENT.note ? `<div style="text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:15.5px;color:#6b6858;margin:-4px 0 6px;">${esc(EVENT.note)}</div>` : ''}
-      ${EVENT.openInvite ? `<div style="text-align:center;font-family:'Inter',sans-serif;font-size:12.5px;color:var(--wine);font-weight:600;margin:0 0 18px;">${esc(EVENT.openInvite)}</div>` : ''}
+      ${EVENT.note ? `<div style="text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:16px;color:#6b6858;margin:-4px 0 8px;">${esc(EVENT.note)}</div>` : ''}
+      ${EVENT.openInvite ? `<div style="text-align:center;font-family:'Inter',sans-serif;font-size:12px;color:var(--wine);font-weight:600;margin:0 0 16px;">${esc(EVENT.openInvite)}</div>` : ''}
       <div class="divider"><div class="line"></div><div class="mark">✝</div><div class="line"></div></div>
     `;
   }
@@ -616,10 +635,10 @@
 
   function footerHTML(){
     return `
-      <div style="margin-top:26px;padding-top:16px;border-top:1px solid #eee6d4;text-align:center;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 16px;">
+      <div style="margin-top:24px;padding-top:16px;border-top:1px solid #eee6d4;text-align:center;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 16px;">
         <button type="button" id="editRsvpLink" style="background:none;border:none;font-family:'Inter',sans-serif;font-size:12px;color:var(--wine);cursor:pointer;text-decoration:underline;white-space:nowrap;">Edit RSVP</button>
-        <button type="button" id="orgLink" style="background:none;border:none;font-family:'Inter',sans-serif;font-size:11.5px;color:#b8b2a0;cursor:pointer;text-decoration:underline;white-space:nowrap;">Event organizers</button>
-        <a href="/privacy/" style="font-family:'Inter',sans-serif;font-size:11.5px;color:#b8b2a0;text-decoration:underline;white-space:nowrap;">Privacy Policy</a>
+        <button type="button" id="orgLink" style="background:none;border:none;font-family:'Inter',sans-serif;font-size:12px;color:#b8b2a0;cursor:pointer;text-decoration:underline;white-space:nowrap;">Event organizers</button>
+        <a href="/privacy/" style="font-family:'Inter',sans-serif;font-size:12px;color:#b8b2a0;text-decoration:underline;white-space:nowrap;">Privacy Policy</a>
       </div>
     `;
   }
@@ -639,7 +658,7 @@
         <input type="email" id="lookupEmail" placeholder="you@example.com" />
       </div>
       <button class="submit-btn" id="lookupBtn">Find My RSVP</button>
-      <button type="button" id="backToInviteBtn" style="background:none;border:none;font-family:'Inter',sans-serif;font-size:13px;color:var(--wine);text-decoration:underline;cursor:pointer;display:block;margin:14px auto 0;">Back to invitation</button>
+      <button type="button" id="backToInviteBtn" style="background:none;border:none;font-family:'Inter',sans-serif;font-size:14px;color:var(--wine);text-decoration:underline;cursor:pointer;display:block;margin:16px auto 0;">Back to invitation</button>
     ` + footerHTML();
     renderCardShell(bodyHTML);
     wireFooter();
@@ -673,7 +692,7 @@
       // A personal link was detected — show a lightweight loading state
       // instead of the fillable form, so nothing gets swapped out from
       // under someone who's already started typing.
-      const loadingBody = headerHTML() + `<div class="loading" style="color:#8b8778; padding:30px 0;">Loading your invitation…</div>`;
+      const loadingBody = headerHTML() + `<div class="sk-wrap" aria-label="Loading your invitation"><div class="sk" style="height:22px;width:60%;margin:0 auto 16px;"></div><div class="sk" style="height:90px;margin-bottom:12px;"></div><div class="sk" style="height:90px;margin-bottom:12px;"></div><div class="sk" style="height:48px;"></div></div>`;
       renderCardShell(loadingBody);
       await tryPersonalize(currentGuestId);
     } else {
@@ -724,7 +743,7 @@
     const isMaybe = rsvp.response === 'maybe';
     const bannerClass = isYes ? 'yes' : (isMaybe ? 'maybe' : 'no');
     const bannerText = isYes
-      ? "✓ You're marked as attending"
+      ? "<svg class=\"mini-check\" viewBox=\"0 0 24 24\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg> You're marked as attending"
       : (isMaybe ? "You've marked yourself as a maybe" : "You've let us know you can't make it");
     const adults = rsvp.adults || 1;
     const kids = rsvp.kids || 0;
@@ -864,7 +883,8 @@
       if (!response){ alert('Please choose whether you can attend.'); return; }
 
       submitBtn.disabled = true;
-      submitBtn.innerText = 'Saving…';
+      submitBtn.classList.add('is-loading');
+      submitBtn.innerHTML = '<span class="btn-spinner"></span><span>Saving</span>';
 
       const record = {
         name: finalName,
@@ -880,6 +900,10 @@
 
       try{
         await setRSVP(idToUse, record);
+        submitBtn.classList.remove('is-loading');
+        submitBtn.classList.add('is-done');
+        submitBtn.innerHTML = '<svg class="btn-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        await new Promise(r => setTimeout(r, 650));
         const inner = document.querySelector('.card-inner');
         inner.innerHTML = headerHTML() + detailsHTML() + renderSummary(record) + footerHTML();
         wireSummary(record);
@@ -887,6 +911,7 @@
       }catch(e){
         alert('Something went wrong saving your response. Please try again.');
         submitBtn.disabled = false;
+        submitBtn.classList.remove('is-loading','is-done');
         submitBtn.innerText = 'Confirm Response';
       }
     });

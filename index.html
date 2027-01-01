@@ -78,6 +78,13 @@
     font-family:'Cormorant Garamond', serif; font-size: 30px; font-weight:600; color: var(--ivory);
     font-variant-numeric: tabular-nums;
   }
+  /* Odometer digits (Days + Hours): each digit sits in a one-line window
+     over a 0-9 strip that slides when the digit changes. */
+  .odo{ display:inline-flex; height:1.2em; line-height:1.2em; overflow:hidden; vertical-align:top; }
+  .odo-col{ display:block; height:1.2em; overflow:hidden; }
+  .odo-strip{ display:block; transition:transform 1.4s cubic-bezier(.45,.05,.2,1); }
+  .odo-strip span{ display:block; height:1.2em; text-align:center; }
+  @media (prefers-reduced-motion: reduce){ .odo-strip{ transition:none; } }
   .countdown .lbl{
     font-size: 9.5px; text-transform:uppercase; letter-spacing:0.12em; color:#b9b4a4; margin-top:4px;
   }
@@ -117,6 +124,30 @@
   // Eastern is UTC-4 in June (daylight time), so this is 2027-06-19T04:00:00Z.
   var TARGET = new Date("2027-06-19T04:00:00Z").getTime();
 
+  // Rolls only the digits that changed; rebuilds columns only if the digit
+  // count changes (e.g. 100 days -> 99 days).
+  function setOdo(el, text){
+    var cols = el.querySelectorAll('.odo-col');
+    if (cols.length !== text.length){
+      var html = '<span class="odo" aria-hidden="true">';
+      for (var i = 0; i < text.length; i++){
+        html += '<span class="odo-col"><span class="odo-strip" style="transition:none;transform:translateY(' + (-1.2 * text[i]) + 'em)">';
+        for (var d = 0; d < 10; d++) html += '<span>' + d + '</span>';
+        html += '</span></span>';
+      }
+      el.innerHTML = html + '</span>';
+      el.setAttribute('aria-label', text);
+      el.getBoundingClientRect(); // let the first position settle without animating
+      var strips = el.querySelectorAll('.odo-strip');
+      for (var j = 0; j < strips.length; j++) strips[j].style.transition = '';
+      return;
+    }
+    el.setAttribute('aria-label', text);
+    for (var k = 0; k < cols.length; k++){
+      cols[k].firstChild.style.transform = 'translateY(' + (-1.2 * text[k]) + 'em)';
+    }
+  }
+
   function tick(){
     var now = Date.now();
     var diff = Math.max(0, TARGET - now);
@@ -124,8 +155,8 @@
     var hours = Math.floor((diff % 86400000) / 3600000);
     var mins = Math.floor((diff % 3600000) / 60000);
     var secs = Math.floor((diff % 60000) / 1000);
-    document.getElementById('cd-days').textContent = days;
-    document.getElementById('cd-hours').textContent = String(hours).padStart(2,'0');
+    setOdo(document.getElementById('cd-days'), String(days));
+    setOdo(document.getElementById('cd-hours'), String(hours).padStart(2,'0'));
     document.getElementById('cd-mins').textContent = String(mins).padStart(2,'0');
     document.getElementById('cd-secs').textContent = String(secs).padStart(2,'0');
   }
