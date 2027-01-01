@@ -102,30 +102,9 @@
   // ---- SHELL (built once; dynamic content only replaces #app-card) --------
   function buildShell(){
     app.innerHTML = `
-      <div id="wi-overlay" class="wi-overlay" aria-hidden="true">
-        <div class="wi2-env">
-          <svg class="wi2-back" viewBox="0 0 310 205" preserveAspectRatio="none"><rect x="0" y="0" width="310" height="205" rx="10" fill="#e0cda0"/></svg>
-          <div class="wi2-clip"><div class="wi2-card">
-            <img src="../engagement/preview.jpg" alt="">
-            <div class="wi2-card-txt"><div class="wi2-names">${EVENT.coupleA} &amp; ${EVENT.coupleB}</div>
-            <div class="wi2-sub">${EVENT.dateLabel}</div></div>
-          </div></div>
-          <svg class="wi2-front" viewBox="0 0 310 205" preserveAspectRatio="none">
-            <defs><linearGradient id="wi2g" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#f6edd8"/><stop offset=".5" stop-color="#ecdcba"/><stop offset="1" stop-color="#dcc398"/>
-            </linearGradient></defs>
-            <polygon fill="#e7d6ae" points="0,0 155,115 0,205"/>
-            <polygon fill="#e7d6ae" points="310,0 155,115 310,205"/>
-            <polygon fill="url(#wi2g)" points="0,37 155,115 310,37 310,205 0,205"/>
-          </svg>
-          <div class="wi2-flap"><div class="wi2-flapbg"></div><img class="wi2-seal" src="images/seal-clean.png" alt=""></div>
-        </div>
-        <div class="wi2-page">
-          <div class="wi2-hero"><img src="../engagement/preview.jpg" alt=""></div>
-          <div class="wi2-page-txt"><div class="wi2-names">${EVENT.coupleA} &amp; ${EVENT.coupleB}</div>
-          <div class="wi2-sub">${EVENT.dateLabel}</div></div>
-        </div>
-        <div class="wi-hint">Tap to open</div>
+      <div id="wi-overlay" class="wi-overlay wi3-overlay" aria-hidden="true">
+        <video class="wi3-video" src="images/envelope-intro.mp4" poster="images/envelope-poster.jpg" muted playsinline preload="auto"></video>
+        <div class="wi-hint wi3-hint">Tap to open</div>
       </div>
       <div class="site-header">
         <div class="eyebrow">You're Invited</div>
@@ -142,7 +121,7 @@
               <a href="gallery/">Gallery</a>
               <a href="faq/">FAQ</a>
             </div>
-            <div class="photo-slot">Photo coming soon</div>
+            <div class="photo-slot"><img src="../engagement/preview.jpg" alt="Maro and George"></div>
           </div>
           <div class="hero-right" id="app-card"></div>
         </div>
@@ -934,22 +913,43 @@
       return;
     }
     let opened = false;
+    const video = overlay.querySelector('.wi3-video');
+    function finishIntro(){
+      // Photo flies from the video's final layout into the homepage slot.
+      const slot = document.querySelector('.photo-slot');
+      const fly = document.createElement('img');
+      fly.src = '../engagement/preview.jpg';
+      fly.className = 'wi3-fly';
+      const vw = window.innerWidth, vh = window.innerHeight;
+      fly.style.left = '0px'; fly.style.top = '0px';
+      fly.style.width = vw + 'px'; fly.style.height = (vh * 0.46) + 'px';
+      document.body.appendChild(fly);
+      overlay.classList.add('wi-hidden');
+      requestAnimationFrame(() => {
+        if (slot) {
+          const r = slot.getBoundingClientRect();
+          fly.style.left = r.left + 'px'; fly.style.top = r.top + 'px';
+          fly.style.width = r.width + 'px'; fly.style.height = r.height + 'px';
+          fly.style.borderRadius = '14px';
+        }
+        setTimeout(() => { fly.remove(); overlay.remove(); }, 950);
+      });
+    }
     function openEnvelope(){
       if (opened) return;
       opened = true;
       try { sessionStorage.setItem('wedding_intro_seen', '1'); } catch (e) {}
-      overlay.classList.add('wi-opening');
-      setTimeout(() => overlay.classList.add('wi2-peek'), 420);
-      setTimeout(() => overlay.classList.add('wi2-rise'), 980);
-      setTimeout(() => { overlay.classList.add('wi2-expand'); setThemeColor('#fbf7ea'); }, 1750);
-      setTimeout(() => {
-        overlay.classList.add('wi-hidden');
-        setThemeColor('#1B2340');
-        setTimeout(() => overlay.remove(), 450);
-      }, 3000);
+      overlay.classList.add('wi3-playing');
+      let done = false;
+      const finish = () => { if (!done) { done = true; finishIntro(); } };
+      video.addEventListener('ended', finish);
+      video.addEventListener('error', finish);
+      const playPromise = video.play();
+      if (playPromise) playPromise.catch(finish);
+      setTimeout(finish, 8000); // safety net
     }
     overlay.addEventListener('click', openEnvelope);
-    setTimeout(openEnvelope, 2200); // opens on its own if nobody taps
+    setTimeout(openEnvelope, 10000); // auto-opens if nobody taps
   }
 
   function boot(){

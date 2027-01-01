@@ -547,3 +547,12 @@ p, blockquote, q, .not-found, .warm-line{ hanging-punctuation:first; }
 .wi-overlay.wi2-expand .wi2-hero img{transform:scale(1);border-radius:0}
 .wi2-page-txt{text-align:center;padding:22px 18px;opacity:0;transform:translateY(46px);transition:opacity .6s ease .45s,transform .8s cubic-bezier(.4,0,.2,1) .45s}
 .wi-overlay.wi2-expand .wi2-page-txt{opacity:1;transform:none}
+
+/* ---- Round 37: video envelope intro ---- */
+.wi3-overlay{background:#1B2340}
+.wi3-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wi3-hint{z-index:6}
+.wi-overlay.wi3-playing .wi3-hint{animation:none;opacity:0;transition:opacity .4s ease}
+.wi3-fly{position:fixed;z-index:10000;object-fit:cover;pointer-events:none;transition:left .9s cubic-bezier(.4,0,.2,1),top .9s cubic-bezier(.4,0,.2,1),width .9s cubic-bezier(.4,0,.2,1),height .9s cubic-bezier(.4,0,.2,1),border-radius .9s ease}
+.photo-slot img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.photo-slot:has(img){padding:0;overflow:hidden;border:none}
