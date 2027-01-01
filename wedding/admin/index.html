@@ -169,7 +169,7 @@
     app.innerHTML = `
       <div class="admin-login">
         <h1 style="font-family:'Cormorant Garamond',serif;color:var(--indigo);">Wedding Admin</h1>
-        <input type="password" id="pass" placeholder="Enter passcode" />
+        <input type="password" id="pass" aria-label="Admin passcode" placeholder="Enter passcode" />
         <button class="admin-btn" id="login-btn">Enter</button>
       </div>`;
     document.getElementById('login-btn').onclick = checkPass;
@@ -347,7 +347,7 @@
     document.getElementById('families-section').innerHTML = `
       <h2>Families (${filtered.length})</h2>
       <div class="toolbar">
-        <input type="text" id="family-search" placeholder="Search by family or guest name" value="${esc(familySearch)}" />
+        <input type="text" id="family-search" aria-label="Search by family or guest name" placeholder="Search by family or guest name" value="${esc(familySearch)}" />
         <label style="font-size:12.5px;margin-left:auto;">Show:</label>
         <select id="family-page-size">
           ${PAGE_SIZE_OPTIONS.map(opt => `<option value="${opt}" ${familyPageSize===opt?'selected':''}>${opt==='all' ? 'All' : opt + ' per page'}</option>`).join('')}
@@ -592,7 +592,7 @@ John Smith&#9;+13125551235&#9;Smith Family&#9;1&#9;2027-03-01"></textarea>
           quicker to just edit that family's Ceremony/Reception cells in the "Wedding Guest List" sheet by hand
           instead of using this.
         </div>
-        <input type="text" id="reset-confirm-input" placeholder='Type RESET to confirm' style="padding:9px 10px;border-radius:7px;border:1.5px solid #ddd6c4;font-size:13px;margin-right:8px;" />
+        <input type="text" id="reset-confirm-input" placeholder='Type RESET to confirm' style="padding:9px 10px;border-radius:7px;border:1.5px solid #ddd6c4;font-size:16px;margin-right:8px;" />
         <button class="admin-btn" id="reset-rsvps-btn" disabled>Reset all RSVP responses</button>
       </div>
       <div id="testing-tools-result" style="font-size:12.5px;margin-top:8px;"></div>

@@ -437,7 +437,7 @@
   .pill.pending{ background:#f2ede0; color:#8b8778; }
   .copy-link{ font-size:12px; color:var(--wine); cursor:pointer; text-decoration:underline; word-break: break-all; }
   .admin-login{ max-width:340px; margin: 100px auto 0; text-align:center; }
-  .admin-login input{ width:100%; padding:12px 14px; border-radius:8px; border:1.5px solid #ddd6c4; margin: 14px 0; font-size:15px; }
+  .admin-login input{ width:100%; padding:12px 14px; border-radius:8px; border:1.5px solid #ddd6c4; margin: 14px 0; font-size:16px; }
   .summary-row{ display:flex; gap:18px; margin-bottom:18px; flex-wrap:wrap; }
   .summary-chip{ background:#F2EDE0; padding:10px 16px; border-radius:10px; font-size:13px; }
   .summary-chip b{ display:block; font-family:'Cormorant Garamond', serif; font-size:22px; color:var(--indigo); }
@@ -934,7 +934,7 @@
     app.innerHTML = `
       <div class="admin-login card" style="padding:34px;">
         <h1 style="font-family:'Cormorant Garamond',serif;color:var(--indigo);font-size:26px;margin:0;">Admin Access</h1>
-        <input type="password" id="pass" placeholder="Enter passcode" />
+        <input type="password" id="pass" aria-label="Admin passcode" placeholder="Enter passcode" />
         <button class="admin-btn" id="loginBtn">Enter</button>
       </div>
     `;
@@ -983,7 +983,7 @@
         <div class="admin-section">
           <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:10px;">
             <h2 style="margin-bottom:0;">RSVP Responses (${rsvps.length})</h2>
-            <input type="text" id="rsvpSearch" placeholder="Search name or email…" style="padding:8px 12px;border-radius:8px;border:1.5px solid #ddd6c4;font-size:13px;min-width:200px;" />
+            <input type="text" id="rsvpSearch" aria-label="Search name or email" placeholder="Search name or email…" style="padding:8px 12px;border-radius:8px;border:1.5px solid #ddd6c4;font-size:16px;min-width:200px;" />
           </div>
           <div style="font-size:12.5px;color:#8b8778;margin:8px 0;">This is an open invite, so responses are matched by whatever name each guest typed in — not linked to a specific person on your phone list below.</div>
           <table class="guest-table">
@@ -996,7 +996,7 @@
         <div class="admin-section">
           <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:10px;">
             <h2 style="margin-bottom:0;">Phone List &amp; Personal Links (for texting)</h2>
-            <input type="text" id="guestSearch" placeholder="Search name or phone…" style="padding:8px 12px;border-radius:8px;border:1.5px solid #ddd6c4;font-size:13px;min-width:200px;" />
+            <input type="text" id="guestSearch" aria-label="Search name or phone" placeholder="Search name or phone…" style="padding:8px 12px;border-radius:8px;border:1.5px solid #ddd6c4;font-size:16px;min-width:200px;" />
           </div>
           <div style="font-size:12.5px;color:#8b8778;margin:8px 0;">One per line: <code>Name, Phone</code> (phone in E.164 format e.g. +13125551234). You can also select and copy two columns (Name, Phone) directly from a spreadsheet and paste them here — that works too. Each person gets their own personal link with their name pre-filled. You can also just share the general invite link (no personal link needed) with anyone else — both work.</div>
           <textarea class="bulk" id="bulkInput" placeholder="Mina Fahmy, +13125551234&#10;Sarah Boutros, +17735559876"></textarea>
