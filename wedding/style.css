@@ -667,3 +667,17 @@ body.intro-locked{overflow:hidden}
   .photo-grid .shot img{ filter:none; transform:none; transition:opacity var(--dur-2) ease; }
   .up-bar span{ transition:none; }
 }
+
+
+/* ---- Round 57: suggestions under search + visible gate label ---- */
+.suggest-box{ text-align:center; }
+.suggest-label{ margin-top:var(--sp-4); font-size:12px; letter-spacing:.1em; text-transform:uppercase; font-weight:600; color:#8b8778; }
+.suggest-chips{ display:flex; flex-wrap:wrap; justify-content:center; gap:var(--sp-2); margin-top:var(--sp-3); }
+.suggest-chip{ min-height:44px; padding:0 var(--sp-5); border-radius:var(--r-pill); border:1px solid rgba(42,42,40,.16); background:#F2EDE0; color:var(--indigo); font:600 15px 'Cormorant Garamond',serif; cursor:pointer; animation:chip-in var(--dur-3) var(--ease-out) both; transition:background var(--dur-2) var(--ease), transform var(--dur-1) ease; }
+.suggest-chip:hover{ background:#ece6d4; }
+.suggest-chip:active{ transform:scale(.98); }
+.suggest-hint{ margin-top:var(--sp-3); font-size:12px; line-height:1.5; color:#8b8778; animation:chip-in var(--dur-3) var(--ease-out) both; }
+@keyframes chip-in{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:none; } }
+.gate-label{ display:block; margin-top:var(--sp-4); font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:#8b8778; font-weight:600; }
+.gate-wrap .gate-label + input{ margin-top:var(--sp-2); }
+@media (prefers-reduced-motion: reduce){ .suggest-chip, .suggest-hint{ animation:none; } }

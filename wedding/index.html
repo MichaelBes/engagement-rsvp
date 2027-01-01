@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Maro & George">
-<link rel="stylesheet" href="style.css?v=56">
+<link rel="stylesheet" href="style.css?v=57">
 <meta name="theme-color" id="theme-color-meta" content="#1B2340">
 
 <meta property="og:title" content="Maro & George's Wedding">
@@ -206,7 +206,8 @@
       <div class="card gate-wrap">
         <h1 class="names" style="font-size:28px;color:var(--indigo);">Preview</h1>
         <p style="color:#55524a; font-size:14px;">This page isn't public yet. Enter the preview passcode to continue.</p>
-        <input type="password" id="pw" placeholder="Passcode" aria-describedby="pw-msg" />
+        <label for="pw" class="gate-label">Preview passcode</label>
+        <input type="password" id="pw" placeholder="Passcode" aria-describedby="pw-msg" autocomplete="off" />
         <div class="gate-msg" id="pw-msg" role="alert"></div>
         <button class="btn" id="unlock-btn">Continue</button>
       </div>`;
@@ -352,8 +353,8 @@
       <form id="rsvp-form">
         ${family.members.map(memberFormHTML).join('')}
         <div class="field">
-          <label>Allergies / Notes (optional)</label>
-          <textarea id="family-notes">${esc(family.notes || '')}</textarea>
+          <label for="family-notes">Allergies / Notes (optional)</label>
+          <textarea id="family-notes" aria-label="Allergies and notes (optional)">${esc(family.notes || '')}</textarea>
         </div>
         <div class="submit-bar"><button type="submit" class="btn">Submit RSVP</button></div>
       </form>
@@ -849,13 +850,14 @@
   function renderSearch(notFoundName, suggestions){
     render(`
       <div class="field">
-        <label>Find your family</label>
+        <label for="search-input">Find your family</label>
         <input type="text" id="search-input" placeholder="Type your name" value="${esc(notFoundName || '')}" autofocus autocomplete="off" />
       </div>
       <div class="match-count" aria-live="polite"><span class="count-pill" id="count-pill"></span></div>
       <button class="btn" id="search-btn">Search</button>
-      ${notFoundName ? `<div class="not-found">${(suggestions && suggestions.length) ? 'We couldn&rsquo;t find that exact spelling.' : `We couldn&rsquo;t find &ldquo;${esc(notFoundName)}&rdquo; on the list. Try just your first or last name, or reach out to Maro &amp; George and they&rsquo;ll sort it out.`}</div>` : ''}
+      ${notFoundName ? `<div class="not-found">We couldn&rsquo;t find &ldquo;${esc(notFoundName)}&rdquo; on the list. If it still won&rsquo;t show up, reach out to Maro &amp; George and they&rsquo;ll sort it out.</div>` : ''}
       <div id="search-matches"></div>
+      <div class="suggest-box" id="suggest-box" aria-live="polite"></div>
     `);
     const go = async () => {
       const q = document.getElementById('search-input').value.trim();
@@ -866,12 +868,28 @@
       const matches = (result && result.matches) || [];
       const suggestions = (result && result.suggestions) || [];
       if (matches.length) {
+        if (sbox.innerHTML) showSuggest(null);
         renderSearchMatches(matches);
       } else {
         renderSearch(q, suggestions);
       }
     };
-    if (notFoundName && suggestions && suggestions.length) renderSearchMatches(suggestions, 'Did you mean\u2026?');
+    // "Did you mean...?" Only family names are ever shown here. Tapping one
+    // fills the box and runs the normal search, so the usual "which family is
+    // yours?" confirmation (with member names) still comes before any RSVP opens.
+    const sbox = document.getElementById('suggest-box');
+    const showSuggest = (names) => {
+      animateHeight(sbox, () => {
+        sbox.innerHTML = names === null ? '' : `
+          ${names.length ? `<div class="suggest-label">Did you mean&hellip;</div>
+          <div class="suggest-chips">${names.map(n => `<button type="button" class="suggest-chip">The ${esc(n)}</button>`).join('')}</div>` : ''}
+          <div class="suggest-hint">Tip: try just your last name.</div>`;
+      });
+      sbox.querySelectorAll('.suggest-chip').forEach((chip, i) => {
+        chip.addEventListener('click', () => { document.getElementById('search-input').value = names[i]; go(); });
+      });
+    };
+    if (notFoundName) showSuggest((suggestions || []).map(x => x.familyName).filter(Boolean));
     document.getElementById('search-btn').onclick = go;
     document.getElementById('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 
@@ -883,16 +901,18 @@
       const q = e.target.value.trim();
       clearTimeout(countTimer);
       const token = ++countToken;
-      if (q.length < 2){ pill.classList.remove('on'); return; }
+      if (q.length < 2){ pill.classList.remove('on'); if (sbox.innerHTML) showSuggest(null); return; }
       countTimer = setTimeout(async () => {
         try{
           const result = await apiGet('searchFamily', { query: q });
           if (token !== countToken || !pill.isConnected) return;
           const n = ((result && result.matches) || []).length;
+          if (n === 0) showSuggest(((result && result.suggestions) || []).map(x => x.familyName).filter(Boolean));
+          else if (sbox.innerHTML) showSuggest(null);
           pill.textContent = n === 0 ? 'No matches yet' : n >= 8 ? '8+ matches' : n === 1 ? '1 match' : n + ' matches';
           pill.classList.add('on');
         }catch(err){
-          if (token === countToken) pill.classList.remove('on');
+          if (token === countToken) { pill.classList.remove('on'); if (sbox.innerHTML) showSuggest(null); }
         }
       }, 300);
     });
