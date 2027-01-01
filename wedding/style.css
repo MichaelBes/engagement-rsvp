@@ -593,3 +593,7 @@ body.intro-settling .site-header{animation:introRise 1.1s ease .12s both}
 @keyframes cueBob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 .photo-top img{will-change:transform}
 @media (prefers-reduced-motion: reduce){.scroll-cue{animation:none}}
+
+/* Round 48: align with video ending, stronger settle */
+.photo-top{margin-bottom:22px;margin-top:6px}
+@keyframes introRise{from{transform:translateY(22px);opacity:.2}to{transform:translateY(0);opacity:1}}
