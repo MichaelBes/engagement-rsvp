@@ -12,6 +12,9 @@
 
 <meta property="og:title" content="Maro & George's Wedding">
 <meta property="og:description" content="You're invited! June 19, 2027. Tap to RSVP.">
+<meta property="og:image" content="https://maroandgeorge.com/engagement/preview.jpg">
+<meta property="og:site_name" content="Maro &amp; George">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://maroandgeorge.com/wedding/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -469,6 +472,14 @@
     const viewport = document.getElementById('floor-viewport');
     const { width, height } = renderMiniFloorPlan(plan, tables, myTableIds, memberSeats);
 
+    // Soft fade on whichever edge still has more plan to scroll to.
+    function updateFloorEdges(){
+      const maxX = viewport.scrollWidth - viewport.clientWidth;
+      viewport.classList.toggle('fade-l', viewport.scrollLeft > 4);
+      viewport.classList.toggle('fade-r', maxX > 4 && viewport.scrollLeft < maxX - 4);
+    }
+    viewport.addEventListener('scroll', updateFloorEdges, { passive: true });
+
     // plan is drawn at its natural (unscaled) size; a CSS transform:scale()
     // on it doesn't shrink the space it takes up for scrolling purposes, so
     // "outer" is sized to the scaled dimensions and plan is scaled inside it
@@ -485,6 +496,7 @@
         outer.style.width = (width * scale) + 'px';
         outer.style.height = (height * scale) + 'px';
       }
+      requestAnimationFrame(updateFloorEdges);
     }
     applyZoom('fit');
     container.querySelectorAll('.floor-controls button').forEach(btn => {
@@ -740,6 +752,7 @@
         <svg class="check-draw" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27l8 8 14-16"/></svg>
         <h2>Thank you!</h2>
         <p>Your RSVP for the ${esc(family.familyName)} has been recorded.</p>
+        <p class="warm-line">We can&rsquo;t wait to celebrate with you.</p>
         <button class="btn secondary" id="edit-again">Edit my response</button>
         ${registryHTML()}
       </div>

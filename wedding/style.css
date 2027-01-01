@@ -18,7 +18,7 @@ body{
 }
 
 .stage{
-  min-height:100vh; width:100%;
+  min-height:100vh; min-height:100dvh; width:100%;
   display:flex; flex-direction:column; align-items:center;
   padding: 48px 24px 64px;
 }
@@ -421,3 +421,49 @@ body.lb-open{ overflow:hidden; }
   .lb-img{ transform:none !important; clip-path:none !important; }
   .toast{ transform:none; }
 }
+
+/* ---- Round 32: finishing touches ---- */
+/* Equal-width digits everywhere (countdowns, dates, seat numbers). */
+body{ font-variant-numeric:tabular-nums; }
+
+/* Even line breaks: no lonely last word in headings or short paragraphs. */
+h1, h2, h3, .match-name, .member-name, .subline{ text-wrap:balance; }
+.confirmation p, .info-section p, .not-found, .deadline-banner, .match-none{ text-wrap:pretty; }
+.warm-line{ font-family:'Cormorant Garamond',serif; font-style:italic; font-size:20px; color:var(--wine) !important; }
+
+/* Layered shadows (tight contact shadow + soft ambient) and borders that are
+   a faint tint of the text colour, so they sit naturally on ivory or white. */
+.card{ box-shadow:0 1px 2px rgba(0,0,0,.08), 0 4px 8px rgba(0,0,0,.10), 0 12px 24px rgba(0,0,0,.14), 0 32px 64px -16px rgba(0,0,0,.45); }
+.match-card{ box-shadow:0 1px 2px rgba(42,42,40,.06), 0 4px 12px rgba(42,42,40,.06); }
+.field input, .field textarea, .gate-wrap input, .choice-btn, .match-card, .floor-controls button, .photo-actions label{ border-color:rgba(42,42,40,.16); }
+.member-block, .floor-viewport{ border-color:rgba(42,42,40,.10); }
+
+/* Radius scale: card 18 / panel 12 / control 8. Nested elements use a
+   smaller step than their parent; the full-width buttons (were 10) join the
+   12 step. Most nested pieces sit >16px inside their parent, so they keep
+   their own step rather than a strict parent-minus-padding value. */
+.btn{ border-radius:12px; }
+
+/* Touch targets: at least 44px tall wherever a finger taps. */
+.family-tab{ min-height:44px; }
+.match-confirm-btn{ min-height:44px; }
+.nav-tabs a{ min-height:44px; display:inline-flex; align-items:center; }
+.back-link{ min-height:44px; display:inline-flex; align-items:center; margin-bottom:0; }
+.floor-controls button{ min-height:44px; padding:4px 16px; }
+.registry-box a{ padding:12px 4px; }
+.choice-btn{ min-height:44px; }
+
+/* Keyboard focus ring (shown for keyboard use, not for taps). */
+:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; border-radius:inherit; }
+.card :focus-visible{ outline-color:var(--wine); }
+input:focus-visible, textarea:focus-visible{ outline-offset:0; }
+
+/* Floor plan: a soft fade on any edge that has more to scroll to. */
+.floor-viewport{
+  --fade:24px;
+  -webkit-mask-image:linear-gradient(to right, transparent 0, #000 var(--fl,0px), #000 calc(100% - var(--fr,0px)), transparent 100%);
+          mask-image:linear-gradient(to right, transparent 0, #000 var(--fl,0px), #000 calc(100% - var(--fr,0px)), transparent 100%);
+}
+.floor-viewport.fade-l{ --fl:var(--fade); }
+.floor-viewport.fade-r{ --fr:var(--fade); }
+@media (prefers-reduced-motion: reduce){ :focus-visible{ transition:none; } }
