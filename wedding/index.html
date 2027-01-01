@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Maro & George — Wedding</title>
 
 <link rel="icon" type="image/png" href="../engagement/favicon.png">
@@ -915,7 +915,7 @@
     let opened = false;
     const video = overlay.querySelector('.wi3-video');
     const viewportMeta = document.querySelector('meta[name="viewport"]');
-    const originalViewport = viewportMeta ? viewportMeta.getAttribute('content') : null;
+    const originalViewport = 'width=device-width, initial-scale=1.0';
     if (viewportMeta) viewportMeta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
     const blockGesture = (e) => e.preventDefault();
     document.addEventListener('gesturestart', blockGesture);
@@ -953,8 +953,9 @@
       const finish = () => { if (!done) { done = true; finishIntro(); } };
       video.addEventListener('ended', finish);
       video.addEventListener('error', finish);
-      const playPromise = video.play();
-      if (playPromise) playPromise.catch(finish);
+      const startPlay = () => { const pp = video.play(); if (pp) pp.catch(finish); };
+      if (video.readyState >= 2) startPlay();
+      else { video.addEventListener('canplay', startPlay, { once: true }); video.load(); }
       setTimeout(finish, 8000); // safety net
     }
     overlay.addEventListener('click', openEnvelope);
