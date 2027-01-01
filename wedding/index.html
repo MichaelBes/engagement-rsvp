@@ -247,18 +247,33 @@
     switchFamilyTab(family, currentFamilyTab);
   }
 
+  // Places the underline under the active tab. The very first placement (and
+  // any re-measure after a resize or web-font load) jumps there with no
+  // transition; only real tab switches slide.
+  function layoutTabIndicator(forceJump){
+    const activeBtn = document.querySelector('.family-tab.active');
+    const ind = document.querySelector('.tab-indicator');
+    if (!activeBtn || !ind) return;
+    const animate = ind.dataset.ready === '1' && !forceJump;
+    if (!animate) ind.style.transition = 'none';
+    ind.style.width = activeBtn.offsetWidth + 'px';
+    ind.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
+    if (!animate){
+      ind.getBoundingClientRect(); // commit the position before transitions return
+      ind.style.transition = '';
+      ind.dataset.ready = '1';
+    }
+  }
+  window.addEventListener('resize', () => layoutTabIndicator(true));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutTabIndicator(true));
+
   function switchFamilyTab(family, tab){
     if (!tabsUnlocked()) tab = 'rsvp';
     currentFamilyTab = tab;
     document.querySelectorAll('.family-tab').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tab);
     });
-    const activeBtn = document.querySelector('.family-tab.active');
-    const ind = document.querySelector('.tab-indicator');
-    if (activeBtn && ind){
-      ind.style.width = activeBtn.offsetWidth + 'px';
-      ind.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
-    }
+    layoutTabIndicator();
     const content = document.getElementById('family-tab-content');
     if (!content) return;
     if (tab === 'seat') renderSeatTab(family, content);
@@ -547,6 +562,7 @@
     const lb = document.createElement('div');
     lb.className = 'lightbox';
     lb.innerHTML = `<div class="lb-backdrop"></div><button type="button" class="close-lb" aria-label="Close">&times;</button><img class="lb-img" alt="" />`;
+    if (canFlip) lb.classList.add('flip');
     const img = lb.querySelector('.lb-img');
     const backdrop = lb.querySelector('.lb-backdrop');
     img.src = canFlip ? thumbImg.currentSrc || thumbImg.src : url;
@@ -612,6 +628,10 @@
         const c = collapsedState();
         img.style.transition = 'none';
         img.style.transform = c.transform; img.style.clipPath = c.clip;
+        // Image and thumbnail swap in the same frame: the image is fully
+        // visible from its first paint (sitting exactly over the thumbnail),
+        // so only the backdrop fades.
+        img.classList.add('placed');
         thumbEl.style.visibility = 'hidden';
         img.getBoundingClientRect(); // commit the starting state
         img.style.transition = '';
@@ -619,9 +639,24 @@
           lb.classList.add('show');
           img.style.transform = 'none'; img.style.clipPath = 'inset(0px round 8px)';
         });
-        // Quietly swap in the larger version once it has loaded.
+        // Quietly swap in the larger version once it has loaded — but never
+        // mid-expand, and if its proportions differ from the thumbnail's,
+        // ease the frame to the new shape instead of letting it jump.
+        const openedAt = Date.now();
         const full = new Image();
-        full.onload = () => { if (!closing) img.src = url; };
+        full.onload = () => {
+          const doSwap = () => {
+            if (closing) return;
+            const thumbRatio = thumbImg.naturalWidth / thumbImg.naturalHeight;
+            const fullRatio = full.naturalWidth / full.naturalHeight;
+            img.src = url;
+            if (Math.abs(fullRatio - thumbRatio) / thumbRatio > 0.01){
+              img.classList.add('reshape');
+              place(targetRect());
+            }
+          };
+          setTimeout(doSwap, Math.max(0, 450 - (Date.now() - openedAt)));
+        };
         full.src = url;
       } else {
         lb.classList.add('show');
@@ -751,7 +786,7 @@
         <div class="match-list-label">${matches.length > 1 ? 'A few families matched — which one is yours?' : 'Is this you?'}</div>
         <div class="match-grid">
           ${matches.map((m, i) => `
-            <div class="match-card" style="--i:${i}" data-id="${esc(m.familyId)}">
+            <div class="match-card" style="--i:${Math.min(i, 3)}" data-id="${esc(m.familyId)}">
               <div class="match-name">The ${esc(m.familyName)}</div>
               <div class="match-members">
                 ${m.memberNames.map(n => `<div class="match-member-name">${esc(n)}</div>`).join('')}

@@ -78,18 +78,19 @@
     font-family:'Cormorant Garamond', serif; font-size: 30px; font-weight:600; color: var(--ivory);
     font-variant-numeric: tabular-nums;
   }
-  /* Rolling numbers (Days + Hours): only the characters that change roll,
-     each in a small clipped slot. Old character slides out (::before),
-     new one slides in, same 0.3s easing. The whole number animates its
-     width when the digit count changes so nothing beside it jumps. */
+  /* Rolling numbers (Days + Hours): only changed characters roll, each in a
+     fixed-width clipped slot (1ch, tabular) so neighbours never shift. The
+     old character slides out (::before) while the new one slides in with
+     the same delay, duration and easing, so the slot is never empty. */
   .roll{ display:inline-block; white-space:nowrap; vertical-align:top; }
   .roll.sizing{ transition:width .26s ease; }
-  .roll .slot{ display:inline-block; overflow:hidden; position:relative; vertical-align:top; height:1.2em; line-height:1.2em; }
+  .roll .ch, .roll .slot{ display:inline-block; width:1ch; text-align:center; height:1.2em; line-height:1.2em; vertical-align:top; }
+  .roll .slot{ overflow:hidden; position:relative; }
   .roll .slot::before{
-    content:attr(data-old); position:absolute; left:0; top:0;
+    content:attr(data-old); position:absolute; left:0; top:0; width:100%; text-align:center;
     animation:roll-out .3s ease var(--d,0ms) forwards;
   }
-  .roll .slot > span{ display:inline-block; animation:roll-in .3s ease var(--d,0ms) backwards; }
+  .roll .slot > span{ display:block; width:100%; animation:roll-in .3s ease var(--d,0ms) backwards; }
   @keyframes roll-out{ to{ transform:translateY(-100%); } }
   @keyframes roll-in{ from{ transform:translateY(100%); } }
   @media (prefers-reduced-motion: reduce){
@@ -136,65 +137,67 @@
   // Eastern is UTC-4 in June (daylight time), so this is 2027-06-19T04:00:00Z.
   var TARGET = new Date("2027-06-19T04:00:00Z").getTime();
 
-  // Updates a number in place. The element and its characters survive every
-  // refresh; only characters whose value changed get a rolling slot. If the
-  // digit count changes, the characters are rebuilt but the width eases
-  // from the old size to the new one. textContent always equals just the
-  // current text. Honors prefers-reduced-motion.
+  // Updates a number in place. The element, its wrapper and every unchanged
+  // character survive each refresh; only characters whose value changed get
+  // a rolling slot. Numbers are aligned from the right, so 99 -> 100 rolls a
+  // new leading "1" in (and 100 -> 99 rolls it out) while the width eases —
+  // nothing is rebuilt from scratch or snaps. textContent is always just the
+  // current number. Honors prefers-reduced-motion.
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function buildChars(roll, text){
-    roll.textContent = '';
-    for (var j = 0; j < text.length; j++){
-      var c = document.createElement('span'); c.className = 'ch'; c.textContent = text.charAt(j); roll.appendChild(c);
+  function chSpan(c){ var e = document.createElement('span'); e.className = 'ch'; e.textContent = c; return e; }
+  function settle(roll){
+    // Finish any roll still in progress so a new update starts from a clean state.
+    var slots = roll.querySelectorAll('.slot');
+    for (var i = 0; i < slots.length; i++){
+      var t = slots[i].firstChild.textContent;
+      if (t === '') roll.removeChild(slots[i]); else roll.replaceChild(chSpan(t), slots[i]);
     }
   }
   function setRoll(el, text){
     var roll = el.firstElementChild;
     if (!roll || !roll.classList.contains('roll')){
-      roll = document.createElement('span');
-      roll.className = 'roll';
-      el.textContent = '';
-      el.appendChild(roll);
+      roll = document.createElement('span'); roll.className = 'roll';
+      el.textContent = ''; el.appendChild(roll);
     }
-    var old = roll.textContent;
-    if (old === text) return;
-    if (reduceMotion || old === ''){ buildChars(roll, text); return; }
-
-    var oldWidth = roll.getBoundingClientRect().width;
-    if (old.length === text.length){
-      var kids = roll.children, n = 0;
-      for (var i = 0; i < kids.length; i++){
-        var ch = kids[i], nc = text.charAt(i);
-        if (ch.textContent === nc) continue;
-        var slot = document.createElement('span');
-        slot.className = 'slot';
-        slot.setAttribute('data-old', ch.textContent);
-        slot.style.setProperty('--d', (n++ * 22) + 'ms');
-        var inner = document.createElement('span');
-        inner.textContent = nc;
-        slot.appendChild(inner);
-        roll.replaceChild(slot, ch);
-        (function(slotEl, c){
-          setTimeout(function(){
-            if (slotEl.parentNode === roll){
-              var plain = document.createElement('span');
-              plain.className = 'ch'; plain.textContent = c;
-              roll.replaceChild(plain, slotEl);
-            }
-          }, 300 + n * 22 + 60);
-        })(slot, nc);
-      }
+    if (roll.getAttribute('data-text') === text) return;
+    if (roll._timer){ clearTimeout(roll._timer); roll._timer = null; roll.style.width = ''; roll.classList.remove('sizing'); }
+    settle(roll);
+    var oldText = roll.getAttribute('data-text') || '';
+    roll.setAttribute('data-text', text);
+    if (reduceMotion || oldText === ''){
+      roll.textContent = '';
+      for (var j = 0; j < text.length; j++) roll.appendChild(chSpan(text.charAt(j)));
       return;
     }
-    // Different digit count: rebuild the characters, ease the width.
-    buildChars(roll, text);
-    roll.style.width = 'auto';
-    var newWidth = roll.getBoundingClientRect().width;
-    roll.style.width = oldWidth + 'px';
-    roll.getBoundingClientRect();
-    roll.classList.add('sizing');
-    roll.style.width = newWidth + 'px';
-    setTimeout(function(){ roll.style.width = ''; roll.classList.remove('sizing'); }, 300);
+    var oldNodes = Array.prototype.slice.call(roll.children);
+    var oldWidth = roll.getBoundingClientRect().width;
+    var cell = oldNodes.length ? oldWidth / oldNodes.length : 0;
+    var n = Math.max(oldText.length, text.length), gapO = n - oldText.length, gapN = n - text.length;
+    var nodes = [], made = [], k = 0;
+    for (var p = 0; p < n; p++){
+      var oc = p >= gapO ? oldText.charAt(p - gapO) : '';
+      var nc = p >= gapN ? text.charAt(p - gapN) : '';
+      if (oc === nc && oc !== ''){ nodes.push(oldNodes[p - gapO]); continue; }
+      var slot = document.createElement('span');
+      slot.className = 'slot';
+      slot.setAttribute('data-old', oc);
+      slot.style.setProperty('--d', (k++ * 22) + 'ms');
+      var inner = document.createElement('span'); inner.textContent = nc; slot.appendChild(inner);
+      nodes.push(slot); made.push(slot);
+    }
+    roll.textContent = '';
+    for (var q = 0; q < nodes.length; q++) roll.appendChild(nodes[q]);
+    if (oldText.length !== text.length){
+      roll.style.width = oldWidth + 'px';
+      roll.getBoundingClientRect();
+      roll.classList.add('sizing');
+      roll.style.width = (cell * text.length) + 'px';
+    }
+    roll._timer = setTimeout(function(){
+      roll._timer = null;
+      roll.style.width = ''; roll.classList.remove('sizing');
+      settle(roll);
+    }, 300 + k * 22 + 40);
   }
 
   function tick(){
