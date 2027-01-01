@@ -914,6 +914,15 @@
     }
     let opened = false;
     const video = overlay.querySelector('.wi3-video');
+    const viewportMeta = document.querySelector('meta[name="viewport"]');
+    const originalViewport = viewportMeta ? viewportMeta.getAttribute('content') : null;
+    if (viewportMeta) viewportMeta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+    const blockGesture = (e) => e.preventDefault();
+    document.addEventListener('gesturestart', blockGesture);
+    function unlockZoom(){
+      if (viewportMeta && originalViewport) viewportMeta.setAttribute('content', originalViewport);
+      document.removeEventListener('gesturestart', blockGesture);
+    }
     function finishIntro(){
       // Photo flies from the video's final layout into the homepage slot.
       const slot = document.querySelector('.photo-slot');
@@ -932,7 +941,7 @@
           fly.style.width = r.width + 'px'; fly.style.height = r.height + 'px';
           fly.style.borderRadius = '14px';
         }
-        setTimeout(() => { fly.remove(); overlay.remove(); }, 950);
+        setTimeout(() => { fly.remove(); overlay.remove(); unlockZoom(); }, 950);
       });
     }
     function openEnvelope(){
