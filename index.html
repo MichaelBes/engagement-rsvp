@@ -83,14 +83,14 @@
      old character slides out (::before) while the new one slides in with
      the same delay, duration and easing, so the slot is never empty. */
   .roll{ display:inline-block; white-space:nowrap; vertical-align:top; }
-  .roll.sizing{ transition:width .4s ease; }
+  .roll.sizing{ transition:width .7s ease; }
   .roll .ch, .roll .slot{ display:inline-block; width:1ch; text-align:center; height:1.2em; line-height:1.2em; vertical-align:top; }
   .roll .slot{ overflow:hidden; position:relative; }
   .roll .slot::before{
     content:attr(data-old); position:absolute; left:0; top:0; width:100%; text-align:center;
-    animation:roll-out .45s ease var(--d,0ms) forwards;
+    animation:roll-out .9s ease var(--d,0ms) forwards;
   }
-  .roll .slot > span{ display:block; width:100%; animation:roll-in .45s ease var(--d,0ms) backwards; }
+  .roll .slot > span{ display:block; width:100%; animation:roll-in .9s ease var(--d,0ms) backwards; }
   @keyframes roll-out{ to{ transform:translateY(-100%); } }
   @keyframes roll-in{ from{ transform:translateY(100%); } }
   @media (prefers-reduced-motion: reduce){
@@ -201,7 +201,7 @@
       roll._timer = null;
       roll.style.width = ''; roll.classList.remove('sizing');
       settle(roll);
-    }, 450 + k * 22 + 40);
+    }, 900 + k * 22 + 40);
   }
 
   function tick(){
