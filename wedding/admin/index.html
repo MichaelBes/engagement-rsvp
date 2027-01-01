@@ -103,6 +103,14 @@
   .toast.show{ opacity:1; transform:none; }
   .toast-error{ background:#6B1F2B; border-left-color:#f0c8c8; }
   @media (prefers-reduced-motion: reduce){ .toast{ transition:opacity .2s ease; transform:none; } }
+
+  /* Behind-the-scenes baseline (same polish as the front page): no iOS tap flash,
+     press feedback, balanced headings, even numbers, visible keyboard focus. */
+  html { -webkit-tap-highlight-color: transparent; }
+  button:active:not(:disabled) { transform: scale(.98); }
+  h1, h2, h3 { text-wrap: balance; }
+  body { font-variant-numeric: tabular-nums; }
+  :where(button, a, summary, [tabindex]):focus-visible { outline: 2px solid #c9a227; outline-offset: 2px; }
 </style>
 </head>
 <body>

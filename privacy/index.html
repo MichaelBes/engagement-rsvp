@@ -20,6 +20,14 @@
   p, li{ font-size: 15px; }
   a{ color: #6B1F2B; }
   .back{ display:inline-block; margin-top: 40px; font-size: 14px; }
+
+  /* Behind-the-scenes baseline (same polish as the front page): no iOS tap flash,
+     press feedback, balanced headings, even numbers, visible keyboard focus. */
+  html { -webkit-tap-highlight-color: transparent; }
+  button:active:not(:disabled) { transform: scale(.98); }
+  h1, h2, h3 { text-wrap: balance; }
+  body { font-variant-numeric: tabular-nums; }
+  :where(button, a, summary, [tabindex]):focus-visible { outline: 2px solid #c9a227; outline-offset: 2px; }
 </style>
 </head>
 <body>
