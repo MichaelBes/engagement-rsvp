@@ -568,3 +568,7 @@ p, blockquote, q, .not-found, .warm-line{ hanging-punctuation:first; }
 
 /* ---- Round 40: photo on top ---- */
 .photo-top{max-width:520px;margin:0 auto 28px;aspect-ratio:4/3}
+
+/* ---- Round 41: uncropped video, photo keeps its size into the slot ---- */
+.photo-top{aspect-ratio:900/1334;max-width:430px}
+.photo-slot img{object-position:center}
