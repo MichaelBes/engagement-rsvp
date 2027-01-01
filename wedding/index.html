@@ -573,7 +573,7 @@
 
     const lb = document.createElement('div');
     lb.className = 'lightbox';
-    lb.innerHTML = `<div class="lb-backdrop"></div><button type="button" class="close-lb" aria-label="Close">&times;</button><img class="lb-img" alt="" />`;
+    lb.innerHTML = `<div class="lb-backdrop"></div><button type="button" class="close-lb" aria-label="Close"><svg class="x-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img class="lb-img" alt="" />`;
     if (canFlip) lb.classList.add('flip');
     const img = lb.querySelector('.lb-img');
     const backdrop = lb.querySelector('.lb-backdrop');
@@ -766,6 +766,7 @@
         <label>Find your family</label>
         <input type="text" id="search-input" placeholder="Type your name" autofocus />
       </div>
+      <div class="match-count" aria-live="polite"><span class="count-pill" id="count-pill"></span></div>
       <button class="btn" id="search-btn">Search</button>
       ${notFoundName ? `<div class="not-found">We couldn't find "${esc(notFoundName)}" on the list — please double check the spelling, or reach out to Maro &amp; George directly.</div>` : ''}
       <div id="search-matches"></div>
@@ -785,6 +786,28 @@
     };
     document.getElementById('search-btn').onclick = go;
     document.getElementById('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+
+    // Live count of matching families while typing. It only shows a number
+    // (no names), waits for a pause in typing, and ignores out-of-date replies.
+    const pill = document.getElementById('count-pill');
+    let countTimer = null, countToken = 0;
+    document.getElementById('search-input').addEventListener('input', e => {
+      const q = e.target.value.trim();
+      clearTimeout(countTimer);
+      const token = ++countToken;
+      if (q.length < 2){ pill.classList.remove('on'); return; }
+      countTimer = setTimeout(async () => {
+        try{
+          const result = await apiGet('searchFamily', { query: q });
+          if (token !== countToken || !pill.isConnected) return;
+          const n = ((result && result.matches) || []).length;
+          pill.textContent = n === 0 ? 'No matches yet' : n >= 8 ? '8+ matches' : n === 1 ? '1 match' : n + ' matches';
+          pill.classList.add('on');
+        }catch(err){
+          if (token === countToken) pill.classList.remove('on');
+        }
+      }, 300);
+    });
   }
 
   // Shown right under the search box once there's at least one match —
