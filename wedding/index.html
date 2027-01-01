@@ -181,14 +181,14 @@
         <div class="member-name">${esc(m.name)}</div>
         <div class="choice-group">
           <div class="q">Ceremony</div>
-          <div class="choice-row" data-field="ceremony">
+          <div class="choice-row ${m.ceremony === true ? 'sel-yes' : (m.ceremony === false ? 'sel-no' : '')}" data-field="ceremony"><span class="choice-thumb" aria-hidden="true"></span>
             <button type="button" class="choice-btn ${m.ceremony === true ? 'selected-yes' : ''}" data-val="yes">Yes</button>
             <button type="button" class="choice-btn ${m.ceremony === false ? 'selected-no' : ''}" data-val="no">No</button>
           </div>
         </div>
         <div class="choice-group">
           <div class="q">Reception</div>
-          <div class="choice-row" data-field="reception">
+          <div class="choice-row ${m.reception === true ? 'sel-yes' : (m.reception === false ? 'sel-no' : '')}" data-field="reception"><span class="choice-thumb" aria-hidden="true"></span>
             <button type="button" class="choice-btn ${m.reception === true ? 'selected-yes' : ''}" data-val="yes">Yes</button>
             <button type="button" class="choice-btn ${m.reception === false ? 'selected-no' : ''}" data-val="no">No</button>
           </div>
@@ -306,6 +306,8 @@
         btn.addEventListener('click', () => {
           row.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected-yes','selected-no'));
           btn.classList.add(btn.dataset.val === 'yes' ? 'selected-yes' : 'selected-no');
+          row.classList.toggle('sel-yes', btn.dataset.val === 'yes');
+          row.classList.toggle('sel-no', btn.dataset.val === 'no');
           row.dataset.selected = btn.dataset.val;
         });
       });
