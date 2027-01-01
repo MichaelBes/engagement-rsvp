@@ -575,3 +575,6 @@ p, blockquote, q, .not-found, .warm-line{ hanging-punctuation:first; }
 
 /* Round 42: breathing room under top photo */
 .photo-top{margin-bottom:44px}
+
+/* Round 44: homepage photo sized to match video final frame */
+.photo-top{max-width:min(78vw,340px);margin-bottom:36px}
